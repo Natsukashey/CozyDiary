@@ -1,0 +1,58 @@
+=====================================================
+  CozyDiary – LIESMICH
+=====================================================
+
+WAS IST COZYDIARY?
+  Dein privates Tagebuch für Windows und Android. Alles bleibt auf deinen
+  eigenen Geräten und ist verschlüsselt (AES-256-GCM, Argon2id). Ohne dein
+  Passwort kann niemand etwas lesen – auch nicht die Person, die dir
+  CozyDiary geschickt hat.
+
+  - Tageseinträge mit Stimmung, Highlight, Tags, Fotos und Favoriten
+  - Aufgaben (optional mit Datum) und wiederkehrende Routinen
+  - Kalender, Suche, Rückblick „Heute vor X Jahren“, Schreib-Impulse
+  - Automatische verschlüsselte Backups
+  - Handy-App, die alleine läuft oder sich über dein WLAN mit dem PC abgleicht
+
+PC: LOS GEHT'S
+  1. Den Ordner CozyDiary aus der ZIP an einen festen Platz entpacken,
+     z. B. Dokumente\CozyDiary – NICHT unter C:\Programme.
+  2. CozyDiary.exe starten. Warnt Windows („Der Computer wurde durch
+     Windows geschützt“)? -> „Weitere Informationen“ -> „Trotzdem ausführen“.
+     (Die Warnung kommt nur, weil das Programm keine gekaufte
+     Microsoft-Signatur hat.)
+  3. Passwort festlegen und den Notfall-Schlüssel (COZY-XXXX-...) AUF PAPIER
+     notieren.
+  Dein Tagebuch liegt danach im selben Ordner unter data\.
+
+HANDY (ANDROID)
+  1. CozyDiary.apk aufs Handy laden und antippen. Android fragt einmalig,
+     ob die App, mit der du die Datei öffnest, Apps installieren darf.
+  2. „Neu auf diesem Handy starten“ – läuft komplett ohne PC.
+     Ohne PC unter „Mehr“ ab und zu ein Backup speichern (z. B. Google Drive).
+
+ERST HANDY, SPÄTER PC
+  Am PC beim ersten Start „Tagebuch vom Handy übernehmen“ wählen und den
+  Notfall-Schlüssel eingeben. App am Handy öffnen und entsperren (selbes
+  WLAN) -> „Erlauben“. Danach am PC mit deinem Handy-Passwort entsperren.
+  Ab dann gleichen sich beide automatisch ab (Einstellungen am PC:
+  „Mit Windows starten“, damit das auch klappt, wenn das Fenster zu ist).
+
+UPDATE AUF EINE NEUE VERSION
+  Neue ZIP über den bestehenden CozyDiary-Ordner entpacken und „Dateien
+  ersetzen“ wählen. data\, backups\ und exports\ bleiben dabei erhalten.
+  Liegt eine neue CozyDiary.apk im Ordner, bietet die gekoppelte Handy-App
+  das Update unter „Mehr“ selbst an.
+  Handy ohne PC: Die App sieht etwa 1× täglich online nach (GitHub) und
+  zeigt unter „Mehr“ einen Knopf „Jetzt aktualisieren“. Abschaltbar unter
+  „Mehr → App-Updates“. Dabei werden keine Tagebuch-Daten gesendet.
+
+AUF GAR KEINEN FALL ...
+  X  ... Passwort UND Notfall-Schlüssel verlieren. Dann ist das Tagebuch für
+       immer verloren – niemand kann es öffnen.
+  X  ... den Notfall-Schlüssel als Handyfoto oder in einer Cloud-Notiz speichern.
+  X  ... Dateien in data\ von Hand öffnen, umbenennen oder löschen.
+  X  ... nur die CozyDiary.exe verschieben – immer den ganzen Ordner.
+  X  ... den Handy-Sync in öffentlichen WLANs (Café, Hotel) nutzen.
+  X  ... bei „PC ... gefunden – erlauben?“ zustimmen, wenn du gerade NICHT
+       selbst einen neuen PC einrichtest.

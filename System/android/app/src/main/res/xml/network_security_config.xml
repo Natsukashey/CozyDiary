@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Der Abgleich mit dem PC läuft im Heimnetz über HTTP. Das ist sicher, weil nur bereits
+     verschlüsselte Dateien übertragen werden und jede Anfrage/Antwort signiert ist (HMAC-SHA256).
+     Die Oberfläche selbst lädt nichts aus dem Internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

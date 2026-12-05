@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cozy_bg">#F7F1EA</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cozy_bg</item>
+        <item name="android:statusBarColor">@color/cozy_bg</item>
+        <item name="android:navigationBarColor">@color/cozy_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

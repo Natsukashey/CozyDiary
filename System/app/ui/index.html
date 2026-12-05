@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CozyDiary</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-theme="cream_pastel" data-font="normal">
+
+  <!-- ==================== SPERR- / EINRICHTUNGS-SCREEN ==================== -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo-wrap">
+        <img src="/logo.png" alt="CozyDiary" class="auth-logo" />
+        <div class="auth-shield-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+          AES-256-GCM verschlüsselt
+        </div>
+      </div>
+
+      <div id="auth-setup-view" class="auth-pane hidden">
+        <h1>Willkommen bei CozyDiary</h1>
+        <p class="auth-sub">Richte dein persönliches Passwort ein. Alle Einträge, To-Do's und Fotos werden direkt auf deinem PC verschlüsselt gespeichert.</p>
+        <button type="button" id="btn-adopt-open" class="adopt-banner">📱 Du nutzt CozyDiary schon auf dem Handy? <b>Tagebuch vom Handy übernehmen</b></button>
+        <div class="form-group">
+          <label for="setup-name">Dein Name (optional)</label>
+          <input type="text" id="setup-name" placeholder="z. B. Lisa" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="setup-pw1">Master-Passwort</label>
+          <input type="password" id="setup-pw1" placeholder="Mindestens 8 Zeichen (empfohlen: 12+)" autocomplete="new-password" />
+          <div class="pw-strength"><div id="pw-strength-bar" class="pw-strength-bar"></div></div>
+          <small id="pw-strength-label" class="muted-small">Tipp: Eine kurze Merksatz-Kombination ist sicher und leicht zu merken.</small>
+        </div>
+        <div class="form-group">
+          <label for="setup-pw2">Passwort wiederholen</label>
+          <input type="password" id="setup-pw2" placeholder="Passwort bestätigen" autocomplete="new-password" />
+        </div>
+        <div id="setup-error" class="auth-error hidden"></div>
+        <button id="btn-setup-submit" class="btn-primary btn-full">🔒 Tresor erstellen & starten</button>
+        <div class="data-dir-box">
+          📁 Dein Tagebuch wird in diesem Ordner gespeichert:<br><code class="data-dir-text"></code>
+          <div class="muted-small" style="margin-top:6px;">Du hast schon ein Tagebuch? Dann liegt CozyDiary gerade im falschen Ordner – starte es aus deinem bisherigen CozyDiary-Ordner.</div>
+        </div>
+        <div class="auth-links">
+          <button type="button" id="btn-open-base-setup" class="link-btn">Ordner öffnen</button>
+          ·
+          <button type="button" id="btn-import-backup-setup" class="link-btn">Aus Backup wiederherstellen</button>
+        </div>
+      </div>
+
+      <div id="auth-adopt-view" class="auth-pane hidden">
+        <h1>Vom Handy übernehmen</h1>
+        <div id="adopt-step-key">
+          <p class="auth-sub">Gib den <b>Notfall-Schlüssel</b> deines Handy-Tagebuchs ein. Damit erkennt der PC dein Handy im WLAN. Danach entsperrst du am PC mit deinem gewohnten Passwort.</p>
+          <div class="form-group">
+            <label for="adopt-key">Notfall-Schlüssel</label>
+            <input type="text" id="adopt-key" placeholder="COZY-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" />
+          </div>
+          <small class="muted-small">Dafür öffnet CozyDiary einen Netzwerk-Port in deinem <b>Heimnetz</b> (Handy-Sync). Übertragen wird nur verschlüsselt, der Schlüssel selbst geht nie übers Netz.</small>
+          <div id="adopt-error" class="auth-error hidden"></div>
+          <button id="btn-adopt-start" class="btn-primary btn-full" style="margin-top:12px;">📱 Handy suchen</button>
+          <div class="auth-links">
+            <button type="button" id="btn-adopt-qr-only" class="link-btn">Notfall-Schlüssel nicht zur Hand? Mit QR-Code koppeln</button>
+          </div>
+        </div>
+        <div id="adopt-step-wait" class="hidden">
+          <div id="adopt-status" class="adopt-status"></div>
+          <details id="adopt-qr-box" class="adopt-qr-box">
+            <summary>Oder mit QR-Code koppeln</summary>
+            <p class="muted-small">Am Handy: <b>Mehr → Mit PC verbinden → QR-Code scannen</b></p>
+            <div id="adopt-qr" class="pair-qr"></div>
+            <div class="muted-small">Adresse: <code id="adopt-hosts"></code><br>Code: <code id="adopt-code"></code></div>
+            <button type="button" id="btn-adopt-newqr" class="link-btn">Neuen Code erzeugen</button>
+          </details>
+        </div>
+        <div class="auth-links">
+          <button type="button" id="btn-adopt-back" class="link-btn">← Zurück, neues Tagebuch anlegen</button>
+        </div>
+      </div>
+
+      <div id="auth-recovery-show-view" class="auth-pane hidden">
+        <h1>Dein Notfall-Schlüssel</h1>
+        <p class="auth-sub">Da dein Tagebuch echt verschlüsselt ist, kann niemand dein Passwort zurücksetzen. Bewahre diesen Schlüssel sicher auf (z. B. auf Papier):</p>
+        <div class="recovery-key-box">
+          <code id="generated-recovery-key">COZY-XXXX-XXXX-XXXX-XXXX-XXXX</code>
+          <button id="btn-copy-recovery" class="btn-soft btn-sm" title="Kopieren">📋 Kopieren</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-recovery-saved" />
+          <span>Ich habe meinen Notfall-Schlüssel sicher notiert.</span>
+        </label>
+        <button id="btn-enter-after-setup" class="btn-primary btn-full" disabled>✨ Tagebuch öffnen</button>
+      </div>
+
+      <div id="auth-unlock-view" class="auth-pane hidden">
+        <h1>CozyDiary entsperren</h1>
+        <p class="auth-sub">Gib dein Passwort ein, um deine verschlüsselten Einträge zu öffnen.</p>
+        <div id="remember-unlock-box" class="remember-unlock-box hidden">
+          <button id="btn-unlock-remembered" class="btn-primary btn-full">🔓 Entsperren</button>
+          <small id="remember-unlock-info" class="muted-small"></small>
+          <div class="or-divider"><span>oder mit Passwort</span></div>
+        </div>
+        <div class="form-group">
+          <label for="unlock-pw">Passwort</label>
+          <input type="password" id="unlock-pw" placeholder="Dein Tagebuch-Passwort..." autocomplete="current-password" />
+        </div>
+        <div id="unlock-error" class="auth-error hidden"></div>
+        <button id="btn-unlock-submit" class="btn-primary btn-full">🔓 Entsperren</button>
+        <div class="auth-links">
+          <button type="button" id="btn-show-recovery-unlock" class="link-btn">Passwort vergessen? Notfall-Schlüssel nutzen</button>
+        </div>
+        <div class="auth-links" style="margin-top:6px;">
+          <button type="button" id="btn-import-backup-lock" class="link-btn">Tagebuch beschädigt? Backup wiederherstellen</button>
+        </div>
+      </div>
+
+      <div id="auth-recovery-unlock-view" class="auth-pane hidden">
+        <h1>Zugang wiederherstellen</h1>
+        <p class="auth-sub">Gib deinen Notfall-Schlüssel ein und vergib ein neues Master-Passwort.</p>
+        <div class="form-group">
+          <label for="rec-key-input">Notfall-Schlüssel</label>
+          <input type="text" id="rec-key-input" placeholder="COZY-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="rec-new-pw1">Neues Passwort</label>
+          <input type="password" id="rec-new-pw1" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label for="rec-new-pw2">Neues Passwort wiederholen</label>
+          <input type="password" id="rec-new-pw2" placeholder="Bestätigen" autocomplete="new-password" />
+        </div>
+        <div id="rec-error" class="auth-error hidden"></div>
+        <button id="btn-rec-submit" class="btn-primary btn-full">🔑 Entsperren & Passwort ändern</button>
+        <div class="auth-links">
+          <button type="button" id="btn-back-to-unlock" class="link-btn">← Zurück zur Passwort-Eingabe</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HAUPT-APP ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+
+    <aside class="sidebar">
+      <div class="brand-row">
+        <img src="/logo.png" alt="CozyDiary" class="brand-logo" />
+        <div>
+          <div class="brand-title">CozyDiary</div>
+          <div id="brand-sub" class="brand-sub">Mein Tagebuch</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" id="side-nav">
+        <button class="nav-item active" data-view="today">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </span>
+          <span>Heute</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <span>Kalender</span>
+        </button>
+        <button class="nav-item" data-view="week">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+          </span>
+          <span>Woche</span>
+        </button>
+        <button class="nav-item" data-view="month">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span>Monat</span>
+        </button>
+        <button class="nav-item" data-view="todos">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span>To-Do's</span>
+          <span id="nav-todo-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-view="search">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <span>Suche & Tags</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span>Einstellungen</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-lock-now" class="btn-lock" title="Abmelden & sperren – gemerktes Passwort wird vergessen (Strg+L)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Sperren</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="shield-badge" title="AES-256-GCM lokale Verschlüsselung aktiv">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+            <span>Verschlüsselt</span>
+          </div>
+          <div id="autosave-pill" class="autosave-pill saved" title="Änderungen werden automatisch und verschlüsselt gespeichert">
+            <span class="save-dot"></span>
+            <span id="autosave-text">Automatisch gespeichert</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="quick-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="topbar-search-input" placeholder="Suche in Einträgen..." />
+          </div>
+          <button id="btn-quick-theme" class="icon-circle-btn" title="Schnell zwischen Hell & Dunkel wechseln">🌙</button>
+        </div>
+      </header>
+
+      <main id="view-today" class="view-pane active">
+        <div class="today-grid">
+          <section class="today-main">
+            <div class="date-header-row">
+              <div>
+                <div class="title-with-sparkle">
+                  <h1>Tagesübersicht</h1>
+                  <span class="sparkle-ico">✦</span>
+                </div>
+                <div class="date-nav-line">
+                  <button id="btn-prev-day" class="mini-nav-btn" title="Vorheriger Tag">‹</button>
+                  <span id="today-date-label" class="date-human">Donnerstag, 3. Dezember 2026</span>
+                  <button id="btn-next-day" class="mini-nav-btn" title="Nächster Tag">›</button>
+                  <button id="btn-jump-today" class="pill-mini-btn hidden">Heute</button>
+                </div>
+              </div>
+              <button id="btn-favorite-day" class="fav-btn" title="Tag als Favorit markieren">☆</button>
+            </div>
+
+            <div id="entry-corrupt-banner" class="corrupt-banner hidden">
+              <span id="entry-corrupt-text">⚠️ Dieser Tag ist beschädigt.</span>
+              <button id="btn-restore-day" class="btn-primary btn-sm">🛟 Aus Backup retten</button>
+            </div>
+
+            <div class="mood-bar-card">
+              <div class="mood-label-col">
+                <div class="mood-title">Stimmung</div>
+                <div class="mood-sub">Wie war dein Tag?</div>
+              </div>
+              <div id="mood-selector" class="mood-selector"></div>
+            </div>
+
+            <div id="memory-card" class="memory-card hidden"></div>
+
+            <div id="prompt-bar" class="prompt-bar">
+              <span class="prompt-tag">💭 Impuls</span>
+              <span id="prompt-text" class="prompt-text">Was hat dich heute kurz zum Lächeln gebracht?</span>
+              <button id="btn-next-prompt" class="prompt-btn" title="Anderen Impuls zeigen">🎲</button>
+              <button id="btn-use-prompt" class="prompt-btn" title="In den Eintrag übernehmen">Einfügen</button>
+            </div>
+
+            <div class="journal-card">
+              <div class="journal-toolbar">
+                <div class="fmt-group">
+                  <button class="fmt-btn" data-fmt="bold" title="Fett (**Text**)"><b>B</b></button>
+                  <button class="fmt-btn" data-fmt="italic" title="Kursiv (*Text*)"><i>I</i></button>
+                  <button class="fmt-btn" data-fmt="list" title="Aufzählung">• Liste</button>
+                  <button class="fmt-btn" data-fmt="quote" title="Zitat">„“ Zitat</button>
+                  <button class="fmt-btn" data-fmt="heading" title="Überschrift (## Text)">H</button>
+                  <button class="fmt-btn" id="btn-add-photo" title="Verschlüsseltes Polaroid-Foto anhängen">📷 Foto</button>
+                </div>
+                <div id="word-counter" class="word-counter">0 Wörter</div>
+              </div>
+
+              <input type="text" id="entry-title" class="entry-title-input" placeholder="Mein Tag heute..." maxlength="120" />
+              <div class="spell-wrap">
+                <div id="spell-backdrop" class="spell-backdrop fmt-layer entry-body-metrics" aria-hidden="true"></div>
+                <textarea id="entry-body" class="entry-body-input entry-body-metrics" spellcheck="false" placeholder="Liebes Tagebuch... schreib einfach drauflos – alles wird automatisch und verschlüsselt gespeichert."></textarea>
+              </div>
+              <div id="spell-menu" class="spell-menu hidden"></div>
+
+              <div id="polaroid-strip" class="polaroid-strip hidden"></div>
+
+              <div class="tags-row">
+                <span class="tags-label"># Tags:</span>
+                <div id="entry-tags-list" class="tags-chips"></div>
+                <input type="text" id="entry-tag-input" class="tag-input" placeholder="+ Tag tippen & Enter" maxlength="30" />
+              </div>
+            </div>
+          </section>
+
+          <aside class="today-side">
+            <div class="side-card mini-cal-card">
+              <div class="mini-cal-head">
+                <button id="mini-cal-prev" class="mini-nav-btn">‹</button>
+                <strong id="mini-cal-title">Dezember 2026</strong>
+                <button id="mini-cal-next" class="mini-nav-btn">›</button>
+              </div>
+              <div class="mini-cal-weekdays">
+                <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+              </div>
+              <div id="mini-cal-grid" class="mini-cal-grid"></div>
+            </div>
+
+            <div class="side-card todo-side-card">
+              <div class="side-card-head">
+                <h3>To-Do's</h3>
+                <span id="today-todo-count" class="count-pill">0/0</span>
+              </div>
+
+              <div id="rollover-banner" class="rollover-banner hidden">
+                <span id="rollover-text"></span>
+                <button id="btn-do-rollover" class="btn-rollover">Übernehmen</button>
+              </div>
+
+              <div id="today-routine-list" class="todo-list"></div>
+              <div id="today-todo-list" class="todo-list"></div>
+
+              <form id="today-todo-form" class="todo-add-form">
+                <input type="text" id="today-todo-input" placeholder="+ Aufgabe für diesen Tag..." maxlength="200" autocomplete="off" />
+                <button type="submit" class="todo-add-btn" title="Hinzufügen">+</button>
+              </form>
+            </div>
+
+            <div class="side-card highlight-card">
+              <div class="side-card-head">
+                <h3>✨ Tages-Highlight</h3>
+              </div>
+              <textarea id="entry-highlight" class="highlight-input" rows="3" placeholder="Ein schöner Moment, der heute hängen bleibt..."></textarea>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <main id="view-calendar" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>Kalender</h1>
+            <p class="page-sub">Alle Einträge, Stimmungen, Fotos & To-Do's auf einen Blick</p>
+          </div>
+          <div class="period-controls">
+            <button id="cal-prev-month" class="btn-soft">‹ Zurück</button>
+            <strong id="cal-month-label" class="period-label">Dezember 2026</strong>
+            <button id="cal-next-month" class="btn-soft">Weiter ›</button>
+            <button id="cal-jump-today" class="btn-soft">Heute</button>
+          </div>
+        </div>
+        <div class="full-cal-card">
+          <div class="full-cal-weekdays">
+            <span>Montag</span><span>Dienstag</span><span>Mittwoch</span><span>Donnerstag</span><span>Freitag</span><span>Samstag</span><span>Sonntag</span>
+          </div>
+          <div id="full-cal-grid" class="full-cal-grid"></div>
+        </div>
+      </main>
+
+      <main id="view-week" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>Wochenübersicht</h1>
+            <p id="week-range-sub" class="page-sub">KW 49</p>
+          </div>
+          <div class="period-controls">
+            <button id="week-prev" class="btn-soft">‹ Vorherige</button>
+            <strong id="week-label" class="period-label">KW 49</strong>
+            <button id="week-next" class="btn-soft">Nächste ›</button>
+            <button id="week-today" class="btn-soft">Diese Woche</button>
+          </div>
+        </div>
+        <div id="week-stats-row" class="kpi-row"></div>
+        <div id="week-cards-grid" class="week-grid"></div>
+      </main>
+
+      <main id="view-month" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>Monatsübersicht</h1>
+            <p class="page-sub">Stimmungs-Heatmap, Schreib-Streak & schönste Momente</p>
+          </div>
+          <div class="period-controls">
+            <button id="month-prev" class="btn-soft">‹ Zurück</button>
+            <strong id="month-label" class="period-label">Dezember 2026</strong>
+            <button id="month-next" class="btn-soft">Weiter ›</button>
+          </div>
+        </div>
+        <div id="month-kpi-row" class="kpi-row"></div>
+        <div class="month-two-col">
+          <div class="panel-card">
+            <h3>🎨 Stimmungs-Verteilung & Heatmap</h3>
+            <div id="month-mood-bars" class="mood-bars"></div>
+            <div class="heatmap-title">Tagesverlauf im Monat</div>
+            <div id="month-heatmap" class="month-heatmap"></div>
+          </div>
+          <div class="panel-card">
+            <h3>✨ Highlights & Favoriten</h3>
+            <div id="month-highlights-list" class="highlights-scroll"></div>
+          </div>
+        </div>
+      </main>
+
+      <main id="view-todos" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>To-Do's & Routinen</h1>
+            <p class="page-sub">Eigene Aufgaben (mit oder ohne Datum) und wiederkehrende Routinen – getrennt</p>
+          </div>
+          <button id="btn-rollover-all-view" class="btn-primary hidden">↻</button>
+        </div>
+        <div class="todos-two-col">
+          <div class="panel-card">
+            <div class="side-card-head">
+              <h3>📌 Meine Aufgaben</h3>
+              <span id="all-open-count" class="count-pill">0</span>
+            </div>
+            <p class="muted-small" style="margin-bottom:10px;">Eigene To-Do's – ein Datum ist optional. Fällige und überfällige Aufgaben erscheinen automatisch in der Tagesansicht.</p>
+            <form id="task-form" class="task-form">
+              <input type="text" id="task-text" placeholder="z. B. Amt zurückschreiben" maxlength="200" autocomplete="off" />
+              <input type="date" id="task-due" title="Datum (optional)" />
+              <button type="submit" class="btn-primary btn-sm">+ Hinzufügen</button>
+            </form>
+            <div id="all-open-todos" class="big-todo-list"></div>
+
+            <details class="done-details">
+              <summary>✓ Erledigte Aufgaben (<span id="all-done-count">0</span>)</summary>
+              <div id="all-done-todos" class="big-todo-list"></div>
+            </details>
+          </div>
+
+          <div class="panel-card">
+            <h3>🔁 Wiederkehrende Routinen</h3>
+            <p class="muted-small" style="margin-bottom:12px;">Werden an passenden Tagen automatisch in deine Tages-Checkliste eingetragen.</p>
+            <form id="recurring-form" class="recurring-form">
+              <input type="text" id="rec-text-input" placeholder="z. B. 20 Min. lesen oder Pflanzen gießen" maxlength="140" />
+              <div class="recurring-row">
+                <select id="rec-freq-select">
+                  <option value="daily">Täglich</option>
+                  <option value="weekdays">Werktags (Mo–Fr)</option>
+                  <option value="weekends">Wochenende (Sa–So)</option>
+                  <option value="weekly">Wöchentlich</option>
+                </select>
+                <select id="rec-weekday-select" class="hidden">
+                  <option value="0">Montag</option>
+                  <option value="1">Dienstag</option>
+                  <option value="2">Mittwoch</option>
+                  <option value="3">Donnerstag</option>
+                  <option value="4">Freitag</option>
+                  <option value="5">Samstag</option>
+                  <option value="6">Sonntag</option>
+                </select>
+                <button type="submit" class="btn-primary btn-sm">+ Hinzufügen</button>
+              </div>
+            </form>
+            <div id="recurring-list" class="recurring-list"></div>
+          </div>
+        </div>
+      </main>
+
+      <main id="view-search" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>Suche, Tags & Favoriten</h1>
+            <p class="page-sub">Durchsuche deine entschlüsselten Erinnerungen in Sekunden</p>
+          </div>
+        </div>
+        <div class="search-controls-card">
+          <div class="search-row">
+            <input type="text" id="search-main-input" placeholder="Suchbegriff in Texten, Titeln, Highlights oder To-Do's..." />
+            <select id="search-mood-filter">
+              <option value="">Alle Stimmungen</option>
+              <option value="strahlend">😊 Strahlend</option>
+              <option value="gluecklich">🙂 Glücklich</option>
+              <option value="ruhig">😌 Ruhig</option>
+              <option value="nachdenklich">🤔 Nachdenklich</option>
+              <option value="muede">😴 Müde</option>
+              <option value="traurig">😔 Traurig</option>
+            </select>
+            <label class="chip-toggle"><input type="checkbox" id="search-fav-only" /><span>★ Favoriten</span></label>
+            <label class="chip-toggle"><input type="checkbox" id="search-photo-only" /><span>📷 Mit Foto</span></label>
+          </div>
+          <div id="search-tags-cloud" class="tags-cloud"></div>
+        </div>
+        <div id="search-results-list" class="search-results-list"></div>
+      </main>
+
+      <main id="view-settings" class="view-pane">
+        <div class="page-head">
+          <div>
+            <h1>Einstellungen, Sicherheit & Export</h1>
+            <p class="page-sub">Design anpassen, Passwort verwalten und dein Tagebuch sichern</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="panel-card">
+            <h3>🎨 Design & Themes</h3>
+            <div class="theme-picker-grid" id="theme-picker-grid">
+              <button class="theme-tile" data-theme-pick="cream_pastel">
+                <div class="theme-swatch swatch-cream"><span></span><span></span><span></span></div>
+                <strong>Creme-Pastell</strong>
+                <small>Hell & sanft</small>
+              </button>
+              <button class="theme-tile" data-theme-pick="peach_sun">
+                <div class="theme-swatch swatch-peach"><span></span><span></span><span></span></div>
+                <strong>Pfirsich-Sonne</strong>
+                <small>Warm & gemütlich</small>
+              </button>
+              <button class="theme-tile" data-theme-pick="sakura_dusk">
+                <div class="theme-swatch swatch-sakura"><span></span><span></span><span></span></div>
+                <strong>Sakura Dusk</strong>
+                <small>Cozy Dark-Mode</small>
+              </button>
+              <button class="theme-tile" data-theme-pick="matcha_cabin">
+                <div class="theme-swatch swatch-matcha"><span></span><span></span><span></span></div>
+                <strong>Matcha Cabin</strong>
+                <small>Ruhiges Dunkelgrün</small>
+              </button>
+            </div>
+
+            <div class="setting-line">
+              <label for="set-user-name">Dein Name (Seitenleiste)</label>
+              <input type="text" id="set-user-name" placeholder="Mein Tagebuch" maxlength="40" />
+            </div>
+            <h4 style="margin:16px 0 6px;">✍️ Schreiben</h4>
+            <div class="setting-line">
+              <label for="set-editor-font">Schriftart</label>
+              <select id="set-editor-font">
+                <option value="standard">Standard</option>
+                <option value="serif">Klassisch (Buch)</option>
+                <option value="hand">Handschrift</option>
+                <option value="mono">Schreibmaschine</option>
+                <option value="modern">Modern</option>
+              </select>
+            </div>
+            <div class="setting-line">
+              <label for="set-font-size">Schriftgröße im Tagebuch</label>
+              <select id="set-font-size">
+                <option value="compact">Kompakt</option>
+                <option value="normal">Normal</option>
+                <option value="large">Groß & entspannt</option>
+                <option value="xlarge">Sehr groß</option>
+              </select>
+            </div>
+            <div class="setting-line">
+              <label>Schriftfarbe</label>
+              <div class="ink-picker" id="ink-picker">
+                <button class="ink-dot" data-ink="default" title="Standard"></button>
+                <button class="ink-dot" data-ink="blue" title="Tinte blau"></button>
+                <button class="ink-dot" data-ink="brown" title="Sepia"></button>
+                <button class="ink-dot" data-ink="green" title="Waldgrün"></button>
+                <button class="ink-dot" data-ink="purple" title="Lavendel"></button>
+                <button class="ink-dot" data-ink="rose" title="Rosé"></button>
+              </div>
+            </div>
+            <div class="setting-line">
+              <label for="set-line-spacing">Zeilenabstand</label>
+              <select id="set-line-spacing">
+                <option value="tight">Eng</option>
+                <option value="normal">Normal</option>
+                <option value="wide">Luftig</option>
+              </select>
+            </div>
+            <div class="setting-line">
+              <label for="set-paper">Papier</label>
+              <select id="set-paper">
+                <option value="plain">Blanko</option>
+                <option value="lined">Liniert</option>
+                <option value="grid">Kariert</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-live-format" />
+              <span>Formatierung beim Schreiben anzeigen (<b>fett</b>, <i>kursiv</i>, Überschriften)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-spellcheck" />
+              <span>Rechtschreibung prüfen (Windows-Wörterbuch, nur auf diesem PC)</span>
+            </label>
+            <div id="spell-status" class="muted-small" style="margin:-4px 0 8px 26px;"></div>
+            <div id="spell-words-box" class="spell-words hidden"></div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-show-prompts" />
+              <span>Täglichen Schreib-Impuls (Prompt) anzeigen</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-show-memories" />
+              <span>„Heute vor 1 Jahr“-Erinnerungen anzeigen</span>
+            </label>
+          </div>
+
+          <div class="panel-card">
+            <h3>🔒 Sicherheit & Verschlüsselung</h3>
+            <div class="setting-line">
+              <label for="set-autolock">Automatische Sperre bei Inaktivität</label>
+              <select id="set-autolock">
+                <option value="2">Nach 2 Minuten</option>
+                <option value="5">Nach 5 Minuten (Empfohlen)</option>
+                <option value="10">Nach 10 Minuten</option>
+                <option value="15">Nach 15 Minuten</option>
+                <option value="30">Nach 30 Minuten</option>
+                <option value="0">Aus (nur manuell sperren)</option>
+              </select>
+            </div>
+            <label class="checkbox-row" id="set-lock-windows-row">
+              <input type="checkbox" id="set-lock-windows" />
+              <span>Sperren, sobald Windows gesperrt wird (Win+L, Sperrbildschirm)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-lock-minimize" />
+              <span>Sperren, sobald das Fenster minimiert wird</span>
+            </label>
+
+            <div id="remember-settings" class="remember-settings">
+              <hr class="soft-hr" />
+              <h4>Passwort merken</h4>
+              <p id="remember-settings-status" class="muted-small"></p>
+              <button id="btn-forget-remembered" class="btn-soft btn-sm hidden">Gemerktes Passwort jetzt vergessen</button>
+              <label class="checkbox-row">
+                <input type="checkbox" id="set-ask-remember" />
+                <span>Nach dem Anmelden fragen, ob das Passwort gemerkt werden soll</span>
+              </label>
+            </div>
+
+            <hr class="soft-hr" />
+            <h4>Passwort ändern</h4>
+            <div class="form-group-sm">
+              <input type="password" id="chg-pw-old" placeholder="Aktuelles Passwort" />
+              <input type="password" id="chg-pw-new1" placeholder="Neues Passwort (mind. 8 Zeichen)" />
+              <input type="password" id="chg-pw-new2" placeholder="Neues Passwort wiederholen" />
+              <button id="btn-change-pw" class="btn-soft">Passwort aktualisieren</button>
+            </div>
+
+            <hr class="soft-hr" />
+            <h4>Neuen Notfall-Schlüssel erzeugen</h4>
+            <div class="form-group-sm">
+              <input type="password" id="regen-rec-pw" placeholder="Aktuelles Passwort zur Bestätigung" />
+              <button id="btn-regen-rec" class="btn-soft">🔑 Neuen Schlüssel generieren</button>
+            </div>
+          </div>
+
+          <div class="panel-card settings-wide" id="sync-panel">
+            <h3>📱 Handy-Sync (Android)</h3>
+            <p class="muted-small" style="margin-bottom:12px;">
+              Gleicht dein Tagebuch über dein WLAN mit der CozyDiary-Handy-App ab – ohne Cloud. Übertragen werden nur verschlüsselte Dateien; auf dem Handy entsperrst du mit deinem normalen Passwort. Der Abgleich läuft, solange CozyDiary am PC geöffnet ist (auch gesperrt) – oder unsichtbar im Hintergrund, siehe unten.
+            </p>
+            <label class="checkbox-row">
+              <input type="checkbox" id="sync-enabled" />
+              <span>Handy-Sync aktivieren</span>
+            </label>
+            <div id="sync-status-text" class="muted-small sync-status"></div>
+            <div id="sync-app-info" class="muted-small sync-status"></div>
+            <div id="sync-active-box" class="hidden">
+              <button id="btn-sync-pair" class="btn-primary btn-sm">📱 Handy koppeln</button>
+              <button id="btn-sync-netcheck" class="btn-soft btn-sm">🔍 Verbindung prüfen</button>
+              <div id="sync-net-box" class="net-box hidden"></div>
+              <h4 style="margin-top:14px;">Gekoppelte Geräte</h4>
+              <div id="sync-devices" class="sync-devices"></div>
+            </div>
+          </div>
+
+          <div class="panel-card settings-wide hidden" id="bg-panel">
+            <h3>🌙 Im Hintergrund &amp; Autostart</h3>
+            <p class="muted-small" style="margin-bottom:12px;">
+              Damit sich dein Handy jederzeit abgleichen kann, läuft CozyDiary auf Wunsch unsichtbar weiter. Dein Tagebuch ist dabei immer <b>gesperrt</b>. Übertragen werden wie gewohnt nur verschlüsselte Dateien.
+            </p>
+            <label class="checkbox-row">
+              <input type="checkbox" id="bg-keep" />
+              <span>Beim Schließen im Hintergrund weiterlaufen</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="bg-autostart" />
+              <span>Mit Windows starten (unsichtbar im Hintergrund)</span>
+            </label>
+            <div id="bg-hint" class="muted-small sync-status"></div>
+            <button id="btn-quit-app" class="btn-soft btn-sm hidden">⏻ CozyDiary ganz beenden</button>
+          </div>
+
+          <div class="panel-card settings-wide">
+            <h3>💾 Automatische Speicherung, Backups & Export</h3>
+            <p class="muted-small" style="margin-bottom:14px;">
+              Jede Eingabe wird automatisch nach kurzer Tipppause atomar verschlüsselt gespeichert. Zusätzlich legt CozyDiary automatisch bis zu 10 verschlüsselte Sicherungen im Ordner <code>backups/</code> an.
+            </p>
+            <div class="data-dir-box">
+              📁 Speicherort deines Tagebuchs: <code id="data-dir-label" class="data-dir-text"></code>
+              <button id="btn-open-base" class="btn-soft btn-sm">Ordner öffnen</button>
+            </div>
+            <div class="export-actions-grid">
+              <button id="btn-export-html" class="export-tile">
+                <strong>🖨 Druck- & PDF-Buch</strong>
+                <small>Öffnet sich in einem eigenen CozyDiary-Fenster – ohne unverschlüsselte Datei, ohne Browser-Verlauf</small>
+              </button>
+              <button id="btn-export-md" class="export-tile">
+                <strong>📝 Markdown-Export (.md)</strong>
+                <small>⚠️ Unverschlüsselte Textdatei aller Einträge in exports/</small>
+              </button>
+              <button id="btn-backup-now" class="export-tile">
+                <strong>📦 Verschlüsseltes Backup</strong>
+                <small>Kompletter Tresor als .cozybackup in exports/ sichern</small>
+              </button>
+              <button id="btn-import-backup" class="export-tile">
+                <strong>📥 Backup wiederherstellen</strong>
+                <small>Vorhandene .cozybackup-Datei sicher importieren</small>
+              </button>
+            </div>
+
+            <div class="folder-links-row">
+              <button id="btn-open-exports" class="btn-soft btn-sm">📁 exports/ öffnen</button>
+              <button id="btn-open-backups" class="btn-soft btn-sm">📁 backups/ öffnen</button>
+              <button id="btn-export-html-file" class="btn-soft btn-sm">📄 Druckbuch als Datei (unverschlüsselt)</button>
+            </div>
+            <div class="plain-export-row">
+              <span id="plain-export-hint" class="muted-small hidden"></span>
+              <button id="btn-delete-plain-exports" class="btn-danger btn-sm hidden">🧹 Unverschlüsselte Exporte löschen</button>
+            </div>
+
+            <div class="backups-list-wrap">
+              <h4>Letzte automatische Backups</h4>
+              <div id="backups-list" class="backups-list"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="photo-modal" class="modal-backdrop hidden">
+    <div class="modal-card photo-modal-card">
+      <button id="btn-close-photo-modal" class="modal-close">✕</button>
+      <img id="modal-photo-img" src="" alt="Foto" />
+      <div class="modal-photo-foot">
+        <input type="text" id="modal-photo-caption" placeholder="Kleine Bildunterschrift..." maxlength="120" />
+        <button id="btn-save-photo-caption" class="btn-soft btn-sm">Speichern</button>
+        <button id="btn-delete-photo" class="btn-danger btn-sm">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rec-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>🔑 Dein neuer Notfall-Schlüssel</h3>
+      <p class="muted-small">Der alte Schlüssel ist ab sofort ungültig. Bitte notiere dir diesen neuen Schlüssel sicher:</p>
+      <div class="recovery-key-box">
+        <code id="modal-rec-key">COZY-...</code>
+        <button id="btn-copy-modal-rec" class="btn-soft btn-sm">📋 Kopieren</button>
+      </div>
+      <button id="btn-close-rec-modal" class="btn-primary btn-full">Verstanden & schließen</button>
+    </div>
+  </div>
+
+  <div id="remember-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>🔑 Passwort merken?</h3>
+      <p class="muted-small">Dann musst du es beim nächsten Öffnen nicht eintippen. Gespeichert wird es verschlüsselt und nur für dein Windows-Konto auf diesem PC lesbar.<br><br>
+        <b>Achtung:</b> Wer an deinem entsperrten PC sitzt, kommt solange ohne Passwort ins Tagebuch. Mit <b>„Sperren“</b> (unten links) meldest du dich ab – dann ist das gemerkte Passwort sofort vergessen.</p>
+      <div class="remember-choices">
+        <button id="btn-remember-day" class="btn-primary">Für 1 Tag merken</button>
+        <button id="btn-remember-forever" class="btn-primary">Merken, bis ich sperre</button>
+        <button id="btn-remember-no" class="btn-soft">Nein, nicht merken</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pair-modal" class="modal-backdrop hidden">
+    <div class="modal-card pair-card">
+      <h3>📱 Handy koppeln</h3>
+      <p class="muted-small">Öffne die CozyDiary-App auf deinem Handy, tippe auf <b>„Mit PC koppeln“</b> und scanne diesen Code. Handy und PC müssen im selben WLAN sein.</p>
+      <div id="pair-qr" class="pair-qr"></div>
+      <div class="muted-small pair-manual">
+        Kein Scan möglich? Manuell eingeben:<br>
+        Adresse: <code id="pair-hosts"></code><br>
+        Code: <code id="pair-code"></code>
+      </div>
+      <div id="pair-countdown" class="muted-small" style="margin-top:8px;"></div>
+      <div id="pair-net-hint" class="net-box hidden"></div>
+      <button id="btn-pair-cancel" class="btn-soft btn-full" style="margin-top:14px;">Abbrechen</button>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="confirm-title">Sicher?</h3>
+      <p id="confirm-text" class="muted-small"></p>
+      <div class="confirm-actions">
+        <button id="btn-confirm-cancel" class="btn-soft">Abbrechen</button>
+        <button id="btn-confirm-ok" class="btn-primary">Ja</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast-box"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

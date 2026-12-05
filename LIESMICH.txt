@@ -1,0 +1,197 @@
+=====================================================
+  CozyDiary v2.3 – LIESMICH
+=====================================================
+
+WAS IST COZYDIARY?
+  Dein privates Tagebuch für Windows. Alles bleibt auf deinem PC und ist
+  verschlüsselt (AES-256-GCM, Passwortschutz mit Argon2id). Ohne dein
+  Passwort kann niemand etwas lesen – auch kein Programm und kein Hacker.
+
+WAS KANN ES?
+  - Tageseinträge mit Titel, Text, Stimmung, Highlight, Tags und Favoriten
+  - Verschlüsselte Fotos (Standortdaten werden dabei automatisch entfernt)
+  - Eigene Aufgaben (optional mit Datum) – getrennt von wiederkehrenden
+    Routinen; fällige und überfällige Aufgaben erscheinen in „Heute“
+  - Kalender, Wochen- und Monatsübersicht mit Schreib-Streak und Heatmap
+  - Volltextsuche, „Heute vor X Jahren“-Rückblick und Schreib-Impulse
+  - Rechtschreibprüfung (lokal über das Windows-Wörterbuch, Rechtsklick
+    zeigt Vorschläge) und anpassbares Schreibfeld: Schriftart, Größe,
+    Farbe, Zeilenabstand, liniertes/kariertes Papier
+  - Automatisches Speichern während du tippst
+  - Automatische verschlüsselte Backups (die letzten 10 in backups\)
+  - Selbstreparatur: Beschädigte Tage lassen sich mit einem Klick aus
+    einem Backup retten
+  - Automatische Sperre bei Inaktivität, beim Sperren von Windows (Win+L)
+    und auf Wunsch beim Minimieren; per Hand mit Strg+L
+  - Druckbuch/PDF in einem eigenen Fenster (ohne unverschlüsselte Datei)
+  - Passwort merken (1 Tag oder bis du auf „Sperren“ drückst)
+  - Android-App – eigenständig oder mit Abgleich über dein WLAN
+  - Auf Wunsch Autostart mit Windows und Weiterlaufen im Hintergrund,
+    damit sich dein Handy jederzeit abgleichen kann
+
+DER ORDNER AUF EINEN BLICK
+  CozyDiary starten.bat  -> startet CozyDiary (installiert beim ersten Mal
+                            die nötigen Pakete automatisch)
+  EXE bauen.bat          -> baut CozyDiary.exe + Desktop-Verknüpfung.
+                            Gibt es schon eine EXE, wird sie ohne Rückfrage
+                            aktualisiert. Option 3: Release-Version zum
+                            Veröffentlichen (Discord/Download oder GitHub)
+  APK bauen.bat          -> baut die Handy-App CozyDiary.apk
+  LIESMICH.txt           -> diese Datei
+  data\ backups\ exports\ -> DEIN TAGEBUCH (siehe unten)
+  System\                -> Programmdateien – hier nichts ändern
+  Release\               -> nur nach Option 3: Dateien zum Hochladen
+
+STARTEN
+  - Doppelklick auf „CozyDiary starten.bat“ oder auf die Desktop-
+    Verknüpfung (nach „EXE bauen.bat“).
+  - Beim allerersten Start legst du dein Passwort fest (mind. 8 Zeichen)
+    und bekommst deinen Notfall-Schlüssel (COZY-XXXX-...).
+
+WO LIEGT MEIN TAGEBUCH?
+  Immer in dem Ordner, in dem CozyDiary liegt:
+    data\     -> dein verschlüsseltes Tagebuch (das Wichtigste!)
+    backups\  -> automatische verschlüsselte Sicherungen
+    exports\  -> manuelle Backups und Exporte
+    cache\    -> Python-Umgebung, Logs (ausgeblendet, kann man ignorieren)
+    System\   -> Programmcode (wird bei Updates ersetzt)
+  Den genauen Pfad siehst du unter Einstellungen > Backups & Export.
+
+UPDATE AUF EINE NEUE VERSION
+  Neue ZIP in den bestehenden CozyDiary-Ordner entpacken und „Dateien
+  ersetzen“ wählen. data\, backups\ und exports\ bleiben dabei unberührt.
+  Beim Update von v1.9 oder älter: Beim ersten Start fragt CozyDiary, ob
+  die alten Programmdateien (app\, android\, dist\, start_diary.bat ...)
+  weg dürfen. Dein App-Signierschlüssel wird vorher nach System\android\
+  kopiert.
+
+-----------------------------------------------------
+  AUF GAR KEINEN FALL ...
+-----------------------------------------------------
+  X  ... Passwort UND Notfall-Schlüssel verlieren.
+       Dann ist das Tagebuch für immer verloren – niemand kann es öffnen,
+       auch nicht der Entwickler. Den Schlüssel auf Papier aufschreiben.
+
+  X  ... den Notfall-Schlüssel ungeschützt digital speichern
+       (Handyfoto, Cloud-Notiz, E-Mail an dich selbst).
+
+  X  ... Dateien in data\ von Hand öffnen, umbenennen, löschen oder
+       verschieben. Den Ordner data\ niemals löschen.
+
+  X  ... nur die CozyDiary.exe oder nur den Ordner System\ woanders hin
+       verschieben. Immer den KOMPLETTEN CozyDiary-Ordner verschieben,
+       sonst startet CozyDiary mit einem leeren Tagebuch (die Einträge sind
+       dann nicht weg, sie liegen nur im alten Ordner).
+
+  X  ... CozyDiary in C:\Programme ablegen (dort darf es nicht speichern).
+
+  X  ... CozyDiary über den Task-Manager beenden oder den PC hart
+       ausschalten. Immer normal schließen (X oben rechts).
+
+  X  ... denselben CozyDiary-Ordner über OneDrive/Dropbox auf zwei PCs
+       gleichzeitig benutzen – das erzeugt Konflikte.
+
+  X  ... System\android\cozydiary-release.jks oder ...\keystore.properties
+       löschen. Ohne diesen Schlüssel lassen sich neue App-Versionen nicht
+       als Update installieren (die App müsste neu eingerichtet werden).
+
+  X  ... den Handy-Sync in öffentlichen WLANs (Café, Hotel) nutzen –
+       er ist für dein Heimnetz gedacht.
+
+  X  ... bei „PC ... gefunden – erlauben?“ am Handy zustimmen, wenn du
+       gerade NICHT selbst einen neuen PC einrichtest.
+
+  X  ... das Passwort gemerkt lassen, wenn andere an deinen PC dürfen,
+       während er entsperrt ist. Dann vorher auf „Sperren“ drücken.
+
+  X  ... nach dem Update wieder zu v1.2 zurückkehren. v1.3 rüstet den
+       Passwortschutz beim ersten Entsperren auf; v1.2 kann ihn nicht lesen.
+
+  X  ... unverschlüsselte Exporte (.md / .html in exports\) liegen lassen
+       oder weitergeben. Unter Einstellungen gibt es dafür „Unverschlüsselte
+       Exporte löschen“.
+
+  X  ... Backups nur auf diesem PC haben. Ab und zu „Verschlüsseltes
+       Backup“ erstellen und die .cozybackup-Datei auf einen USB-Stick
+       kopieren. Sie ist verschlüsselt und kann sicher woanders liegen.
+
+IM HINTERGRUND & AUTOSTART (Einstellungen)
+  - „Beim Schließen im Hintergrund weiterlaufen“: Das X schließt nur das
+    Fenster. CozyDiary speichert, sperrt das Tagebuch und bleibt für den
+    Handy-Sync erreichbar (Symbol unten rechts im Infobereich).
+  - „Mit Windows starten“: CozyDiary startet nach dem Anmelden unsichtbar
+    und gesperrt. Der Eintrag gilt nur für dein Windows-Konto und lässt
+    sich auch im Task-Manager unter „Autostart“ abschalten.
+  - Öffnen: Doppelklick auf das Symbol im Infobereich oder CozyDiary
+    einfach nochmal starten. Ganz beenden: Rechtsklick aufs Symbol ->
+    „Beenden“ oder in den Einstellungen „CozyDiary ganz beenden“.
+  - Schalte den Autostart aus, bevor du den CozyDiary-Ordner verschiebst.
+    Danach in den Einstellungen einfach wieder einschalten.
+
+PASSWORT MERKEN
+  Nach dem Anmelden fragt CozyDiary, ob es sich das Passwort merken soll:
+  für 1 Tag oder bis du auf „Sperren“ drückst. Solange es gemerkt ist:
+    - Fenster schließen und wieder öffnen -> geht direkt auf, ohne Passwort
+    - Automatische Sperre / Win+L -> Inhalte verschwinden, ein Klick auf
+      „Entsperren“ reicht
+    - „Sperren“ unten links (oder Strg+L) = abmelden: Das gemerkte
+      Passwort wird sofort gelöscht, danach ist es wieder nötig.
+  Das Passwort selbst wird nie gespeichert, sondern nur ein Schlüssel,
+  den Windows für dein Benutzerkonto auf diesem PC verschlüsselt
+  (cache\remember.dpapi – nicht in Backups enthalten).
+
+ANDROID-APP
+  Die App baust du einmalig selbst am PC (es gibt sie nicht im Play Store):
+    1. Doppelklick auf „APK bauen.bat“. Beim ersten Mal werden ca.
+       1,1 GB Werkzeuge in cache\android-build geladen (vorher wird gefragt)
+       und du bestätigst die Android-SDK-Lizenz von Google.
+    2. Fertig ist CozyDiary.apk im CozyDiary-Ordner. Aufs Handy kopieren,
+       antippen, installieren („Unbekannte Apps installieren“ einmal erlauben).
+    3. Am PC: Einstellungen > Handy-Sync aktivieren > „Handy koppeln“.
+       Auf dem Handy: „QR-Code scannen“. Danach mit deinem Passwort entsperren
+       und auf Wunsch den Fingerabdruck einrichten.
+  Beim ersten Start wählst du:
+    - „Neu auf diesem Handy starten“: eigenes Tagebuch nur auf dem Handy,
+      ganz ohne PC (Passwort + Notfall-Schlüssel wie am PC).
+    - „Mit meinem PC koppeln“: Abgleich mit CozyDiary am PC.
+    - „Backup wiederherstellen“: z. B. beim Handywechsel.
+  Ohne PC unbedingt ab und zu unter „Mehr“ ein Backup speichern (z. B. in
+  Google Drive – es ist verschlüsselt). Die App erinnert dich daran.
+  ERST HANDY, SPÄTER PC (Tagebuch vom Handy übernehmen):
+    1. CozyDiary am PC zum ersten Mal starten -> „Tagebuch vom Handy
+       übernehmen“ -> Notfall-Schlüssel des Handy-Tagebuchs eingeben.
+    2. App am Handy öffnen und entsperren (selbes WLAN). Sie findet den PC
+       von selbst und fragt, ob sie übertragen darf -> „Erlauben“.
+    3. Am PC mit deinem gewohnten Passwort entsperren. Fertig – ab jetzt
+       wird automatisch abgeglichen.
+    Ohne Notfall-Schlüssel geht es auch per QR-Code (Link darunter am PC,
+    am Handy unter „Mehr“ -> „QR-Code vom PC scannen“).
+  Abgleich: beim Öffnen der App, alle paar Minuten und – auch wenn die App
+  zu ist – etwa alle 15 Minuten im Hintergrund, solange Handy und PC im
+  selben WLAN sind und CozyDiary am PC läuft (auch gesperrt). Der
+  Hintergrund-Abgleich läuft nur im WLAN und lässt sich unter „Mehr“
+  ausschalten.
+    - Es werden nur verschlüsselte Dateien übertragen, nie Klartext und nie
+      dein Passwort.
+    - Schreibst du am selben Tag auf PC und Handy, wird beides
+      zusammengeführt – es geht kein Text verloren.
+    - Unterwegs schreiben geht immer; abgeglichen wird, sobald du wieder
+      zu Hause im WLAN bist.
+    - Die App erlaubt keine Screenshots und sperrt sich, wenn du sie
+      verlässt (einstellbar unter „Mehr“).
+  App-Update: Neue Version entpacken und „APK bauen.bat“ starten.
+  Danach bietet die App das Update beim nächsten Abgleich unter „Mehr“
+  selbst an (einmal „Apps aus dieser Quelle zulassen“ erlauben, dann
+  „Installieren“ bestätigen). Die Einträge bleiben erhalten.
+
+GUT ZU WISSEN
+  - Zum Weitergeben: „EXE bauen.bat“ -> [3] Release. Das Paket enthält
+    das fertige Programm, die App und eine LIESMICH für Neulinge – aber
+    nie dein Tagebuch, cache oder deinen Signierschlüssel (wird geprüft).
+  - Die CozyDiary.apk darfst du weitergeben – dein Signierschlüssel steckt
+    nicht darin und bleibt auf deinem PC. Jede Person legt ihr eigenes
+    verschlüsseltes Tagebuch an.
+  - Ein Backup öffnest du mit dem Passwort, das zum Zeitpunkt des Backups
+    galt.
+  - Bei Problemen: cache\diary_crash.log enthält nur technische Fehler,
+    keine Tagebuch-Inhalte – die Datei kann man gefahrlos weitergeben.
