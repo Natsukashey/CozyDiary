@@ -7,10 +7,10 @@ set "SYS_DIR=%ROOT_DIR%\System"
 set "APP_DIR=%SYS_DIR%\app"
 set "REL="
 cd /d "%ROOT_DIR%"
-title CozyDiary v2.3 - EXE bauen
+title CozyDiary v5.0 - EXE bauen
 
 echo =====================================================
-echo   CozyDiary v2.3 - EXE bauen
+echo   CozyDiary v5.0 - EXE bauen
 echo =====================================================
 echo.
 
@@ -141,6 +141,10 @@ if exist "%ROOT_DIR%\cache\pyinstaller_build" rmdir /s /q "%ROOT_DIR%\cache\pyin
 if exist "%ROOT_DIR%\cache\CozyDiary.spec" del /q "%ROOT_DIR%\cache\CozyDiary.spec"
 if exist "%ROOT_DIR%\CozyDiary.spec" del /q "%ROOT_DIR%\CozyDiary.spec"
 
+:: WICHTIG: Nicht aus dem Hauptordner bauen - dort liegt der Ordner "System", den PyInstaller sonst
+:: faelschlich als Python-Paket "System" einpackt. Das verdeckt .NET (from System import ...) und
+:: die EXE startet nicht ("You must have pythonnet installed").
+pushd "%ROOT_DIR%\cache"
 "%VENV_PY%" -m PyInstaller ^
     --noconfirm ^
     --clean ^
@@ -168,6 +172,8 @@ if exist "%ROOT_DIR%\CozyDiary.spec" del /q "%ROOT_DIR%\CozyDiary.spec"
     --hidden-import=netcheck ^
     --hidden-import=cryptography.hazmat.primitives.kdf.argon2 ^
     --hidden-import=pystray._win32 ^
+    --exclude-module System ^
+    --exclude-module Microsoft ^
     --exclude-module tkinter ^
     --exclude-module pydoc ^
     --exclude-module doctest ^
@@ -183,12 +189,21 @@ if exist "%ROOT_DIR%\CozyDiary.spec" del /q "%ROOT_DIR%\CozyDiary.spec"
     --specpath "%ROOT_DIR%\cache" ^
     --distpath "%SYS_DIR%\dist" ^
     "%APP_DIR%\cozy_diary.py"
+set "PYI_ERR=%ERRORLEVEL%"
+popd
 
-if errorlevel 1 goto :build_failed
+if not "%PYI_ERR%"=="0" goto :build_failed
 
-if "%MODE%"=="2" copy /Y "%SYS_DIR%\dist\CozyDiary.exe" "%ROOT_DIR%\CozyDiary.exe" >nul
+if "%MODE%"=="2" (
+    copy /Y "%SYS_DIR%\dist\CozyDiary.exe" "%ROOT_DIR%\CozyDiary.exe" >nul
+    if errorlevel 1 goto :build_failed
+)
 
 if not exist "%OUT_EXE%" goto :build_failed
+:: .NET Framework soll die mitgelieferten DLLs auch laden, wenn Windows sie als "aus dem Internet"
+:: markiert hat (heruntergeladene ZIP) - sonst startet das Fenster bei Freunden nicht.
+> "%OUT_EXE%.config" echo ^<?xml version="1.0" encoding="utf-8"?^>
+>> "%OUT_EXE%.config" echo ^<configuration^>^<runtime^>^<loadFromRemoteSources enabled="true"/^>^</runtime^>^</configuration^>
 
 echo [4/4] Raeume temporaere Build-Reste auf...
 if exist "%ROOT_DIR%\cache\pyinstaller_build" rmdir /s /q "%ROOT_DIR%\cache\pyinstaller_build"

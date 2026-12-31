@@ -18,9 +18,42 @@ final class PhotoUtil {
 
     static final int FULL = 1600;
     static final int THUMB = 480;
+    static final int MAX_GIF_BYTES = 12 * 1024 * 1024;
 
-    /** Gibt {jpegVoll, jpegVorschau} zurück. */
+    static boolean isGif(byte[] b) {
+        return b != null && b.length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8'
+            && (b[4] == '7' || b[4] == '9') && b[5] == 'a';
+    }
+
+    /** Gibt {bildVoll (JPEG oder animiertes GIF), jpegVorschau} zurück. */
     static byte[][] process(ContentResolver cr, Uri uri) throws IOException {
+        byte[] head = new byte[6];
+        int headRead = 0;
+        try (InputStream in = cr.openInputStream(uri)) {
+            if (in != null) headRead = in.read(head);
+        }
+        if (headRead == 6 && isGif(head)) {
+            ByteArrayOutputStream rawOut = new ByteArrayOutputStream();
+            try (InputStream in = cr.openInputStream(uri)) {
+                if (in == null) throw new IOException("GIF konnte nicht gelesen werden.");
+                byte[] buf = new byte[32768];
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    if (rawOut.size() + r > MAX_GIF_BYTES) throw new IOException("Das GIF ist größer als 12 MB.");
+                    rawOut.write(buf, 0, r);
+                }
+            }
+            byte[] gifBytes = rawOut.toByteArray();
+            Bitmap first = BitmapFactory.decodeByteArray(gifBytes, 0, gifBytes.length);
+            byte[] thumbBytes = null;
+            if (first != null) {
+                Bitmap th = scale(first, THUMB);
+                thumbBytes = jpeg(th, 80);
+                if (th != first) th.recycle();
+                first.recycle();
+            }
+            return new byte[][]{gifBytes, thumbBytes};
+        }
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         try (InputStream in = cr.openInputStream(uri)) {
@@ -60,6 +93,25 @@ final class PhotoUtil {
         byte[][] out = {jpeg(full, 84), jpeg(thumb, 80)};
         if (thumb != full) thumb.recycle();
         full.recycle();
+        return out;
+    }
+
+    /** Dreht ein entschlüsseltes JPEG um 90/180/270 Grad im Uhrzeigersinn und erzeugt ein neues Vorschaubild. */
+    static byte[][] rotateJpeg(byte[] jpegBytes, int degrees) throws IOException {
+        int deg = ((degrees % 360) + 360) % 360;
+        if (deg != 90 && deg != 180 && deg != 270) throw new IOException("Ungültiger Drehwinkel.");
+        if (jpegBytes == null || jpegBytes.length == 0) throw new IOException("Foto nicht gefunden.");
+        if (isGif(jpegBytes)) throw new IOException("Animierte GIFs können nicht gedreht werden.");
+        Bitmap bm = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length);
+        if (bm == null) throw new IOException("Das Bild konnte nicht gelesen werden.");
+        Matrix m = new Matrix();
+        m.postRotate(deg);
+        Bitmap rot = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
+        if (rot != bm) bm.recycle();
+        Bitmap thumb = scale(rot, THUMB);
+        byte[][] out = {jpeg(rot, 86), jpeg(thumb, 80)};
+        if (thumb != rot) thumb.recycle();
+        rot.recycle();
         return out;
     }
 

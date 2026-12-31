@@ -23,7 +23,7 @@ import re
 import sys
 import zipfile
 
-FORBIDDEN_PARTS = {"data", "backups", "exports", "cache", "release", ".gradle", "build", "__pycache__", ".git"}
+FORBIDDEN_PARTS = {"node_modules", "data", "backups", "exports", "cache", "release", ".gradle", "build", "__pycache__", ".git"}
 FORBIDDEN_FILES = {"keystore.properties", "local.properties", "remember.dpapi", "sync_devices.json",
                    "sync_config.json", "sync_state.json", "pc_prefs.json", "instance.json"}
 FORBIDDEN_EXT = {".jks", ".keystore", ".cozybackup", ".enc", ".pyc"}
@@ -107,16 +107,30 @@ def main():
     if not os.path.isfile(os.path.join(exe_dir, "CozyDiary.exe")):
         raise SystemExit("[FEHLER] System\\dist\\CozyDiary\\CozyDiary.exe fehlt – zuerst die EXE bauen.")
     out = os.path.join(root, "Release", f"CozyDiary_{ver}")
-    os.makedirs(out, exist_ok=True)
-    for fn in os.listdir(out):  # alten Stand derselben Version ersetzen
-        try:
-            os.remove(os.path.join(out, fn))
-        except OSError:
-            pass
-
+    if os.path.exists(out):
+        import datetime
+        out += "_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     apk = os.path.join(root, "CozyDiary.apk")
     apk_json = os.path.join(root, "CozyDiary.apk.json")
     readme = os.path.join(root, "System", "LIESMICH_Release.txt")
+    if a.target=="github" or os.path.isfile(apk):
+        if not (os.path.isfile(apk) and os.path.isfile(apk_json)):
+            raise SystemExit("APK samt Versionsdatei zuerst bauen.")
+        with open(apk_json,encoding="utf-8") as h:
+            info=json.load(h)
+        with open(os.path.join(root,"System","android","app","build.gradle"),encoding="utf-8") as h:
+            expected=int(re.search(r"versionCode\s+(\d+)",h.read()).group(1))
+        meta=info["elements"][0]
+        if info["applicationId"]!="de.cozydiary.app" or meta["versionCode"]!=expected or meta["versionName"]!=ver.lstrip("v"):
+            raise SystemExit("APK-Version passt nicht zu den Quellen.")
+        with zipfile.ZipFile(apk) as z:
+            for fn in ("app.js","editor.js","index.html","style.css","paper.css"):
+                with open(os.path.join(root,"System","android","app","src","main","assets","www",fn),"rb") as h:
+                    if h.read()!=z.read("assets/www/"+fn):raise SystemExit("APK veraltet: "+fn)
+    for fn in ("app.js","editor.js","index.html","style.css","paper.css"):
+        if _sha256(os.path.join(root,"System","app","ui",fn))!=_sha256(os.path.join(exe_dir,"_internal","app","ui",fn)):
+            raise SystemExit("Windows-Build veraltet: "+fn)
+    os.makedirs(out, exist_ok=False)
     files = []
 
     # 1) Windows-Programm
@@ -185,6 +199,7 @@ def main():
                     "Die Handy-App ist `CozyDiary_" + ver + "_Android.apk`.\n\n")
             f.write(_changelog_section(root, ver))
             f.write("\nPrüfsummen: siehe `SHA256SUMS.txt`.\n")
+        files.append(notes)
         sums = os.path.join(out, "SHA256SUMS.txt")
         with open(sums, "w", encoding="utf-8") as f:
             for p in files:

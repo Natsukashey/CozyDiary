@@ -51,6 +51,7 @@ MIN_PASSWORD_LEN = 8
 MAX_AUTO_BACKUPS = 10
 AUTO_BACKUP_INTERVAL_SEC = 900
 MAX_PHOTO_FILE_BYTES = 40 * 1024 * 1024
+MAX_GIF_FILE_BYTES = 12 * 1024 * 1024
 THUMB_SIZE = 480
 
 
@@ -67,6 +68,7 @@ class EntryCorruptError(ValueError):
 
 DEFAULT_SETTINGS = {
     "theme": "cream_pastel",
+    "worldShare": False, "worldConfig": "", "worldStamp": 0, "scene": "abendrot", "github_updates": False, "skip_version": "", "remind_at": 0,
     "font_size": "normal",
     "auto_lock_minutes": 5,
     "auto_rollover_prompt": True,
@@ -92,8 +94,12 @@ MOOD_META = {
     "gluecklich": {"label": "Glücklich", "color": "#b8d4b0", "emoji": "🙂"},
     "ruhig": {"label": "Ruhig", "color": "#c8bce0", "emoji": "😌"},
     "nachdenklich": {"label": "Nachdenklich", "color": "#f2cfa2", "emoji": "🤔"},
+    "dankbar": {"label": "Dankbar", "color": "#f3c4ce", "emoji": "🥰"},
+    "begeistert": {"label": "Begeistert", "color": "#f5db8b", "emoji": "🤩"},
     "muede": {"label": "Müde", "color": "#b7c9d4", "emoji": "😴"},
+    "gestresst": {"label": "Gestresst", "color": "#f0b695", "emoji": "😣"},
     "traurig": {"label": "Traurig", "color": "#dfa3a3", "emoji": "😔"},
+    "wuetend": {"label": "Wütend", "color": "#e68e8e", "emoji": "😠"},
 }
 
 DAILY_PROMPTS = [
@@ -109,6 +115,46 @@ DAILY_PROMPTS = [
     "Was möchtest du morgen bewusst anders oder entspannter angehen?",
     "Welcher Duft, welches Geräusch oder welches Licht ist dir heute aufgefallen?",
     "Was hat dich heute überrascht?",
+    "Worüber musstest du heute wirklich lachen oder schmunzeln?",
+    "Welcher Song, welches Video oder welches Gespräch hat deine Laune heute gehoben?",
+    "Was hat sich heute einfach leicht und unbeschwert angefühlt?",
+    "Wenn du einen Moment von heute noch einmal erleben könntest – welcher wäre es?",
+    "Was war heute dein gemütlichster Augenblick?",
+    "Welches kleine Detail hat deinen Tag heute ein Stück schöner gemacht?",
+    "Was hat dir heute besonders gut geschmeckt oder gutgetan?",
+    "Wobei hast du heute kurz die Zeit vergessen?",
+    "Was würdest du deinem Ich von vor einem Jahr gerne über heute erzählen?",
+    "Welche drei Wörter beschreiben das Beste an deinem heutigen Tag?",
+    "Welche Person hat deinen Tag heute – vielleicht sogar unbewusst – besser gemacht?",
+    "Welche Selbstverständlichkeit im Alltag verdient heute mal bewusst Wertschätzung?",
+    "Was hat heute einfach funktioniert, ohne dass du dir Sorgen machen musstest?",
+    "Für welche Eigenschaft an dir selbst bist du heute dankbar?",
+    "Welcher kleine Komfort (warmes Bett, Kaffee, Ruhe …) hat dir heute besonders gutgetan?",
+    "Wem würdest du heute gerne einfach mal „Danke“ sagen – und wofür?",
+    "Welche Erfahrung aus der Vergangenheit hilft dir heute noch weiter?",
+    "Was in deinem Leben fühlt sich gerade richtig und gut an?",
+    "Welches unerwartete Glück oder kleine Entgegenkommen hattest du heute?",
+    "Wofür wird dein zukünftiges Ich dir heute dankbar sein?",
+    "Welches Gefühl war heute am stärksten – und woher kam es?",
+    "Was beschäftigt dich gerade im Hinterkopf, das du noch nicht ausgesprochen hast?",
+    "Wann hast du dich heute wirklich wie du selbst gefühlt?",
+    "Was brauchst du gerade eigentlich am meisten (Ruhe, Nähe, Klarheit, Abwechslung)?",
+    "Worüber machst du dir gerade Gedanken, das in einem Jahr wahrscheinlich egal ist?",
+    "Gab es heute einen Moment, in dem du dich selbst zurückgehalten hast? Warum?",
+    "Was möchtest du aus dieser Woche unbedingt loslassen?",
+    "Welche Frage an dich selbst stellst du dir in letzter Zeit immer wieder?",
+    "Was hat dich heute mehr berührt, als du erwartet hättest?",
+    "Wenn heute niemand urteilen würde – was würdest du gerade am liebsten tun oder sagen?",
+    "Was war heute unangenehm oder schwer – und du hast es trotzdem gemacht?",
+    "Welcher kleine Schritt bringt dich gerade näher an etwas, das dir wichtig ist?",
+    "Worauf darfst du heute heimlich ein bisschen stolz sein?",
+    "Wo hast du heute eine klare Grenze gesetzt oder gut auf dich geachtet?",
+    "Was würdest du diese Woche anpacken, wenn du ein Stück mutiger wärst?",
+    "Was hast du heute gelernt – über die Welt oder über dich selbst?",
+    "Welchen Fehler oder Rückschlag kannst du heute mit etwas mehr Nachsicht betrachten?",
+    "Wovor drückst du dich gerade noch – und was wäre der allerkleinste erste Schritt?",
+    "Was hast du vor einiger Zeit noch als schwer empfunden, das dir heute leichter fällt?",
+    "Welchen freundlichen Satz würdest du einem guten Freund in deiner heutigen Lage sagen?",
 ]
 
 
@@ -230,6 +276,7 @@ class DiaryVault:
         self.settings_path = os.path.join(self.data_dir, "settings.enc")
         self.recurring_path = os.path.join(self.data_dir, "recurring.enc")
         self.tasks_path = os.path.join(self.data_dir, "todos.enc")
+        self.events_path = os.path.join(self.data_dir, "events.enc")
 
         self._lock = threading.RLock()
         self._master_key = None
@@ -237,6 +284,7 @@ class DiaryVault:
         self._settings = dict(DEFAULT_SETTINGS)
         self._recurring = []
         self._tasks = []
+        self._events = []
         self._entry_cache = {}
         self._dirty_since_backup = False
         self._last_backup_ts = 0.0
@@ -366,6 +414,15 @@ class DiaryVault:
             self._quarantine(self.tasks_path)
             self._tasks = []
             notes.append("Die Aufgaben-Liste war beschädigt (alte Datei liegt in cache\\quarantine).")
+        try:
+            loaded_events = self._decrypt_json(self.events_path, "events", [])
+            if not isinstance(loaded_events, list):
+                raise ValueError("Ereignisse ungültig")
+            self._events = loaded_events
+        except Exception:
+            self._quarantine(self.events_path)
+            self._events = []
+            notes.append("Die Ereignis-Liste war beschädigt (alte Datei liegt in cache\\quarantine).")
         self._entry_cache = {}
         self._bases = {}
         try:
@@ -470,10 +527,12 @@ class DiaryVault:
             self._entry_cache = {}
 
             self._tasks = []
+            self._events = []
             self._save_index()
             self._save_settings()
             self._save_recurring()
             self._save_tasks()
+            self._save_events()
             self._dirty_since_backup = True
             self.create_encrypted_backup(manual=False, force=True)
 
@@ -651,6 +710,7 @@ class DiaryVault:
             self._bases = {}
             self._recurring = []
             self._tasks = []
+            self._events = []
             self._settings = dict(DEFAULT_SETTINGS)
             self._dirty_since_backup = False
 
@@ -775,6 +835,230 @@ class DiaryVault:
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "", photo_id)
         return os.path.join(self.photos_dir, f"{safe_id}.enc")
 
+
+    # ---------- Jährliche Ereignisse & Kalender-Import (events.enc) ----------
+    def _save_events(self):
+        blob = self._encrypt_json(self._events, "events")
+        _atomic_write_bytes(self.events_path, blob)
+
+    @staticmethod
+    def _clean_event_category(cat: str, title: str = "") -> str:
+        c = str(cat or "").strip().lower()
+        if c in ("birthday", "anniversary", "holiday", "milestone", "event"):
+            return c
+        low = (title or "").lower()
+        if any(k in low for k in ("geburtstag", "birthday", "bday", "b-day", "geb.")):
+            return "birthday"
+        if any(k in low for k in ("jahrestag", "hochzeitstag", "anniversary", "jubiläum", "jubilaeum")):
+            return "anniversary"
+        if any(k in low for k in ("urlaub", "ferien", "reise", "feiertag", "weihnacht", "ostern", "silvester")):
+            return "holiday"
+        return "event"
+
+    @staticmethod
+    def _sanitize_event(payload: dict, existing_id: str = "") -> dict | None:
+        if not isinstance(payload, dict):
+            return None
+        title = str(payload.get("title") or "").strip()[:140]
+        if not title:
+            return None
+        d_raw = str(payload.get("date") or "").strip()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d_raw):
+            return None
+        date_str = _validate_date_str(d_raw)
+        end_raw = str(payload.get("end_date") or "").strip()
+        end_date = ""
+        if end_raw and re.fullmatch(r"\d{4}-\d{2}-\d{2}", end_raw):
+            ed = _validate_date_str(end_raw)
+            if ed >= date_str:
+                end_date = ed
+        yearly = bool(payload.get("yearly", False))
+        cat = DiaryVault._clean_event_category(payload.get("category", ""), title)
+        try:
+            sy = int(payload.get("start_year") or 0)
+        except (TypeError, ValueError):
+            sy = 0
+        if sy < 1900 or sy > 2150:
+            sy = 0
+        if yearly and not sy and cat in ("birthday", "anniversary"):
+            yr = int(date_str[:4])
+            if 1900 <= yr <= date.today().year:
+                sy = yr
+        eid = existing_id or str(payload.get("id") or "").strip()
+        eid = re.sub(r"[^A-Za-z0-9_-]", "", eid)[:40] or f"ev_{secrets.token_hex(6)}"
+        suid = str(payload.get("source_uid") or "").strip()[:180]
+        cname = str(payload.get("calendar_name") or "").strip()[:80]
+        notes = str(payload.get("notes") or "").strip()[:300]
+        return {
+            "id": eid,
+            "title": title,
+            "date": date_str,
+            "end_date": end_date,
+            "yearly": yearly,
+            "category": cat,
+            "start_year": sy,
+            "source_uid": suid,
+            "calendar_name": cname,
+            "notes": notes,
+        }
+
+    def get_events(self) -> list:
+        with self._lock:
+            self._require_unlocked()
+            return json.loads(json.dumps(self._events))
+
+    def add_event(self, payload: dict) -> dict:
+        with self._lock:
+            self._require_unlocked()
+            ev = self._sanitize_event(payload)
+            if not ev:
+                return {"ok": False, "error": "Bitte Titel und ein gültiges Datum eingeben."}
+            self._events.append(ev)
+            self._save_events()
+            self._maybe_auto_backup()
+            return {"ok": True, "event": ev, "events": self.get_events()}
+
+    def update_event(self, event_id: str, fields: dict) -> dict:
+        with self._lock:
+            self._require_unlocked()
+            for i, cur in enumerate(self._events):
+                if cur.get("id") == event_id:
+                    merged = {**cur, **(fields or {})}
+                    ev = self._sanitize_event(merged, existing_id=event_id)
+                    if not ev:
+                        return {"ok": False, "error": "Ungültige Ereignis-Daten."}
+                    self._events[i] = ev
+                    self._save_events()
+                    self._maybe_auto_backup()
+                    return {"ok": True, "event": ev, "events": self.get_events()}
+            return {"ok": False, "error": "Ereignis nicht gefunden."}
+
+    def delete_event(self, event_id: str) -> dict:
+        with self._lock:
+            self._require_unlocked()
+            before = len(self._events)
+            self._events = [e for e in self._events if e.get("id") != event_id]
+            if len(self._events) != before:
+                self._save_events()
+                self._maybe_auto_backup()
+            return {"ok": True, "events": self.get_events()}
+
+    @staticmethod
+    def _ics_unescape(val: str) -> str:
+        return (
+            (val or "")
+            .replace("\\n", "\n")
+            .replace("\\N", "\n")
+            .replace("\\,", ",")
+            .replace("\\;", ";")
+            .replace("\\\\", "\\")
+            .strip()
+        )
+
+    @staticmethod
+    def _ics_parse_date(val: str) -> tuple[str, bool]:
+        s = (val or "").strip()
+        m = re.match(r"^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?", s)
+        if not m:
+            return "", False
+        ds = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        try:
+            _validate_date_str(ds)
+        except Exception:
+            return "", False
+        return ds, (m.group(4) is None)
+
+    @staticmethod
+    def _parse_ics_events(ics_text: str, calendar_name: str = "ICS-Import") -> list:
+        raw_lines = (ics_text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        unfolded = []
+        for ln in raw_lines:
+            if ln.startswith((" ", "\t")) and unfolded:
+                unfolded[-1] += ln[1:]
+            else:
+                unfolded.append(ln)
+        out = []
+        in_ev = False
+        cur = {}
+        for ln in unfolded:
+            up = ln.strip().upper()
+            if up == "BEGIN:VEVENT":
+                in_ev = True
+                cur = {}
+                continue
+            if up == "END:VEVENT":
+                in_ev = False
+                title = DiaryVault._ics_unescape(cur.get("SUMMARY", ""))
+                ds, all_day = DiaryVault._ics_parse_date(cur.get("DTSTART", ""))
+                if title and ds:
+                    ed_raw, ed_all = DiaryVault._ics_parse_date(cur.get("DTEND", ""))
+                    end_date = ""
+                    if ed_raw:
+                        if all_day and ed_all and ed_raw > ds:
+                            try:
+                                ed_dt = date.fromisoformat(ed_raw) - timedelta(days=1)
+                                if ed_dt.isoformat() > ds:
+                                    end_date = ed_dt.isoformat()
+                            except Exception:
+                                pass
+                        elif ed_raw > ds:
+                            end_date = ed_raw
+                    rrule = cur.get("RRULE", "").upper()
+                    cat = DiaryVault._clean_event_category("", title)
+                    yearly = ("FREQ=YEARLY" in rrule) or (cat in ("birthday", "anniversary"))
+                    uid = cur.get("UID", "").strip()
+                    suid = f"ics:{uid}" if uid else f"ics:{ds}:{title.lower()[:60]}"
+                    out.append({
+                        "title": title,
+                        "date": ds,
+                        "end_date": end_date,
+                        "yearly": yearly,
+                        "category": cat,
+                        "start_year": int(ds[:4]) if (yearly and cat in ("birthday", "anniversary")) else 0,
+                        "source_uid": suid,
+                        "calendar_name": calendar_name,
+                        "notes": DiaryVault._ics_unescape(cur.get("DESCRIPTION", ""))[:300],
+                    })
+                continue
+            if in_ev and ":" in ln:
+                k_part, v_part = ln.split(":", 1)
+                key = k_part.split(";", 1)[0].strip().upper()
+                if key in ("UID", "SUMMARY", "DTSTART", "DTEND", "RRULE", "DESCRIPTION"):
+                    cur[key] = v_part.strip()
+        return out
+
+    def import_events_batch(self, incoming: list) -> dict:
+        with self._lock:
+            self._require_unlocked()
+            by_uid = {e.get("source_uid"): i for i, e in enumerate(self._events) if e.get("source_uid")}
+            added = 0
+            updated = 0
+            for raw in (incoming or [])[:2000]:
+                suid = str((raw or {}).get("source_uid") or "").strip()[:180]
+                if suid and suid in by_uid:
+                    idx = by_uid[suid]
+                    ev = self._sanitize_event(raw, existing_id=self._events[idx]["id"])
+                    if ev:
+                        self._events[idx] = ev
+                        updated += 1
+                else:
+                    ev = self._sanitize_event(raw)
+                    if ev:
+                        self._events.append(ev)
+                        if ev.get("source_uid"):
+                            by_uid[ev["source_uid"]] = len(self._events) - 1
+                        added += 1
+            if added or updated:
+                self._save_events()
+                self._maybe_auto_backup()
+            return {"ok": True, "added": added, "updated": updated, "total": len(self._events), "events": self.get_events()}
+
+    def import_ics_text(self, ics_text: str, calendar_name: str = "ICS-Import") -> dict:
+        parsed = self._parse_ics_events(ics_text, calendar_name=calendar_name)
+        if not parsed:
+            return {"ok": False, "error": "In der Datei wurden keine gültigen Kalender-Termine gefunden."}
+        return self.import_events_batch(parsed)
+
     def _maybe_auto_backup(self):
         """Markiert Änderungen und startet bei Bedarf ein Auto-Backup im Hintergrund,
         damit das Speichern selbst nie auf das Backup warten muss."""
@@ -825,6 +1109,7 @@ class DiaryVault:
             "photos": [],
             "prompt": "",
             "dismissed_recurring": [],
+            "scrapbook": {"bg": "default", "color": "", "pattern": "none", "draw_layer": "over", "items": [], "strokes": []},
             "created_at": "",
             "updated_at": "",
         }
@@ -890,6 +1175,147 @@ class DiaryVault:
                 changed = True
         return changed
 
+    @staticmethod
+    def _has_scrapbook(entry: dict) -> bool:
+        sb = entry.get("scrapbook")
+        if not isinstance(sb, dict):
+            return False
+        bg = str(sb.get("bg") or "default").strip()
+        pat = str(sb.get("pattern") or "none").strip()
+        col = str(sb.get("color") or "").strip()
+        items = sb.get("items") or []
+        strokes = sb.get("strokes") or []
+        return bool(items or strokes or (bg and bg != "default") or (pat and pat != "none") or col)
+
+    @staticmethod
+    def _sanitize_scrapbook(raw) -> dict:
+        if not isinstance(raw, dict):
+            return {"bg": "default", "color": "", "pattern": "none", "draw_layer": "over", "items": [], "strokes": []}
+        allowed_bg = {
+            "default", "cream", "blush", "sage", "lavender", "sky",
+            "peach", "butter", "sunset", "aurora", "night", "forest", "custom"
+        }
+        allowed_pat = {"none", "dots", "lined", "grid", "stars"}
+        allowed_frames = {"polaroid", "soft", "tape", "plain"}
+        allowed_note_colors = {"butter", "blush", "sage", "lavender", "sky", "cream"}
+        allowed_pins = {"pin", "tape", "none"}
+        bg = str(raw.get("bg") or "default").strip()[:24]
+        if bg not in allowed_bg:
+            bg = "default"
+        pat = str(raw.get("pattern") or "none").strip()[:24]
+        if pat not in allowed_pat:
+            pat = "none"
+        col = str(raw.get("color") or "").strip()
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", col):
+            col = ""
+        draw_layer = str(raw.get("draw_layer") or "over").strip()
+        if draw_layer not in ("over", "under"):
+            draw_layer = "over"
+
+        clean_items = []
+        seen_ids = set()
+        for it in (raw.get("items") or [])[:120]:
+            if not isinstance(it, dict):
+                continue
+            iid = re.sub(r"[^A-Za-z0-9_-]", "", str(it.get("id") or ""))[:40]
+            if not iid or iid in seen_ids:
+                continue
+            itype = str(it.get("type") or "sticker").strip()[:20]
+            if itype not in ("sticker", "photo", "note"):
+                continue
+            ilayer = str(it.get("layer") or "over").strip()
+            if ilayer not in ("over", "under"):
+                ilayer = "over"
+            try:
+                x = round(max(2.0, min(98.0, float(it.get("x", 50.0)))), 2)
+                y = round(max(1.0, min(2000.0, float(it.get("y", 35.0)))), 2)
+                rot = round(((float(it.get("rot", 0.0)) + 180.0) % 360.0) - 180.0, 1)
+                z = max(1, min(999, int(it.get("z", len(clean_items) + 1))))
+                raw_size = float(it.get("size", 14.0 if itype == "sticker" else (42.0 if itype == "photo" else 34.0)))
+            except (TypeError, ValueError):
+                continue
+            if itype == "sticker":
+                sticker = str(it.get("sticker") or "").strip()[:48]
+                if not sticker:
+                    continue
+                size = round(max(5.0, min(48.0, raw_size)), 2)
+                seen_ids.add(iid)
+                clean_items.append({"id": iid, "type": "sticker", "sticker": sticker, "layer": ilayer, "x": x, "y": y, "size": size, "rot": rot, "z": z})
+            elif itype == "photo":
+                pid = str(it.get("photo_id") or "").strip()
+                if not re.fullmatch(r"ph_[A-Za-z0-9_]{4,60}", pid):
+                    continue
+                frame = str(it.get("frame") or "polaroid").strip()
+                if frame not in allowed_frames:
+                    frame = "polaroid"
+                size = round(max(18.0, min(95.0, raw_size)), 2)
+                seen_ids.add(iid)
+                clean_items.append({"id": iid, "type": "photo", "photo_id": pid, "frame": frame, "layer": ilayer, "x": x, "y": y, "size": size, "rot": rot, "z": z})
+            elif itype == "note":
+                txt = str(it.get("text") or "").replace("\r\n", "\n").strip()[:180]
+                if not txt:
+                    txt = "Notiz"
+                ncol = str(it.get("color") or "butter").strip()
+                if ncol not in allowed_note_colors:
+                    ncol = "butter"
+                pin = str(it.get("pin") or "pin").strip()
+                if pin not in allowed_pins:
+                    pin = "pin"
+                size = round(max(20.0, min(80.0, raw_size)), 2)
+                seen_ids.add(iid)
+                clean_items.append({"id": iid, "type": "note", "text": txt, "color": ncol, "pin": pin, "layer": ilayer, "x": x, "y": y, "size": size, "rot": rot, "z": z})
+
+        clean_strokes = []
+        seen_st = set()
+        for st in (raw.get("strokes") or [])[:250]:
+            if not isinstance(st, dict):
+                continue
+            sid = re.sub(r"[^A-Za-z0-9_-]", "", str(st.get("id") or ""))[:40]
+            if not sid or sid in seen_st:
+                continue
+            tool = str(st.get("tool") or "pen").strip()
+            if tool not in ("pen", "marker"):
+                tool = "pen"
+            slayer = str(st.get("layer") or ("under" if tool == "marker" else "over")).strip()
+            if slayer not in ("over", "under"):
+                slayer = "under" if tool == "marker" else "over"
+            scol = str(st.get("color") or "#4a3a33").strip()
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", scol):
+                scol = "#4a3a33"
+            try:
+                w = round(max(0.4, min(8.0, float(st.get("width", 1.2)))), 2)
+            except (TypeError, ValueError):
+                w = 1.2
+            pts_raw = st.get("pts")
+            if not isinstance(pts_raw, list) or len(pts_raw) < 2:
+                continue
+            pts = []
+            for pt in pts_raw[:200]:
+                if not isinstance(pt, (list, tuple)) or len(pt) < 2:
+                    continue
+                try:
+                    px = round(max(0.0, min(100.0, float(pt[0]))), 2)
+                    py = round(max(0.0, min(2000.0, float(pt[1]))), 2)
+                except (TypeError, ValueError):
+                    continue
+                pts.append([px, py])
+            if len(pts) < 2:
+                continue
+            seen_st.add(sid)
+            clean_strokes.append({"id": sid, "tool": tool, "layer": slayer, "color": scol, "width": w, "pts": pts})
+
+        by_id = {i["id"]:i for i in clean_items}
+        for it in (raw.get("items") or [])[:120]:
+            if isinstance(it,dict) and str(it.get("id")) in by_id and isinstance(it.get("anchor"),int):
+                item = by_id[str(it["id"])]
+                item["anchor"] = min(10000000,max(0,it["anchor"]))
+                offset = it.get("offset",0)
+                item["offset"] = max(-20000,min(20000,offset)) if isinstance(offset,(float,int)) else 0
+        layout = str(raw.get("layout") or "")
+        if not re.fullmatch(r"(?:spread/)?[a-z]{1,12}/[a-z]{1,12}/[a-z]{1,12}", layout):
+            layout = ""
+        return {"layout": layout, "bg": bg, "color": col, "pattern": pat, "draw_layer": draw_layer, "items": clean_items, "strokes": clean_strokes}
+
     def _is_entry_meaningful(self, entry: dict) -> bool:
         return bool(
             (entry.get("title") or "").strip()
@@ -900,6 +1326,7 @@ class DiaryVault:
             or entry.get("favorite")
             or entry.get("todos")
             or entry.get("photos")
+            or self._has_scrapbook(entry)
         )
 
     def _update_index_for_entry(self, date_str: str, entry: dict):
@@ -935,6 +1362,7 @@ class DiaryVault:
             or (entry.get("mood") or "").strip()
             or (entry.get("highlight") or "").strip()
             or entry.get("photos")
+            or DiaryVault._has_scrapbook(entry)
         )
 
     @staticmethod
@@ -967,6 +1395,8 @@ class DiaryVault:
             current["todos"] = [t for t in payload["todos"] if isinstance(t, dict) and t.get("id")][:300]
         if isinstance(payload.get("dismissed_recurring"), list):
             current["dismissed_recurring"] = [str(r) for r in payload["dismissed_recurring"]][:200]
+        if "scrapbook" in payload:
+            current["scrapbook"] = DiaryVault._sanitize_scrapbook(payload.get("scrapbook"))
         return current
 
     def _photos_out(self, entry: dict) -> list:
@@ -974,7 +1404,7 @@ class DiaryVault:
         for p in entry.get("photos", []):
             pid = p.get("id")
             if pid and os.path.isfile(self._photo_path(pid)):
-                out.append({"id": pid, "caption": p.get("caption", ""), "added_at": p.get("added_at", "")})
+                out.append({"id": pid, "caption": p.get("caption", ""), "added_at": p.get("added_at", ""), **({"is_gif": True} if p.get("is_gif") else {})})
         return out
 
     def _safe_load(self, date_str: str) -> dict | None:
@@ -1065,7 +1495,7 @@ class DiaryVault:
                 "photos": photos_out,
                 "rollover_candidates": rollover,
                 "memories": memories,
-                "prompt_suggestion": DAILY_PROMPTS[int(date_str.replace("-", "")) % len(DAILY_PROMPTS)],
+                "prompt_suggestion": secrets.choice(DAILY_PROMPTS),
             }
 
     def _persist_entry(self, date_str: str, entry: dict) -> str:
@@ -1104,6 +1534,36 @@ class DiaryVault:
         self._register_base(date_str, entry)
         self._maybe_auto_backup()
         return now_iso
+
+    def _draft_path(self, date_str):
+        uid = re.sub("[^a-zA-Z0-9_-]", "", self.get_vault_uid())
+        return os.path.join(self.cache_dir, f"draft-{uid}-{_validate_date_str(date_str)}.enc")
+
+    def get_for_editor(self, date_str):
+        with self._lock:
+            res = self.get_entry(date_str)
+            if res.get("ok"):
+                try:
+                    res["recoveryDraft"] = self._decrypt_json(self._draft_path(date_str), "draft:"+date_str, None)
+                except Exception:
+                    res["draftError"] = True
+            return res
+
+    def save_from_editor(self, date_str, payload, base):
+        with self._lock:
+            self._require_unlocked()
+            path = self._draft_path(date_str)
+            try:
+                result = self.save_entry(date_str, payload, base)
+            except Exception:
+                _atomic_write_bytes(path, self._encrypt_json(payload, "draft:"+date_str))
+                raise
+            if result.get("ok") and os.path.exists(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            return result
 
     def save_entry(self, date_str: str, payload: dict, base_etag: str | None = None) -> dict:
         """Speichert einen Tag. base_etag = Version, auf der die Oberfläche aufbaut.
@@ -1168,12 +1628,22 @@ class DiaryVault:
             if self._master_key is not None:
                 try:
                     entry = self._load_entry_raw(ds) if os.path.isfile(self._entry_path(ds)) else self._default_entry(ds)
+                    self._register_base(ds, entry)
                     self._update_index_for_entry(ds, entry)
                     self._save_index()
                 except EntryCorruptError:
                     pass
                 self._dirty_since_backup = True
             return ds
+        if rel_path == "events.enc" and self._master_key is not None:
+            try:
+                evs = self._decrypt_json(self.events_path, "events", [])
+                if isinstance(evs, list):
+                    self._events = evs
+            except Exception:
+                pass
+            self._dirty_since_backup = True
+            return "__events__"
         if rel_path == "todos.enc" and self._master_key is not None:
             try:
                 tasks = self._decrypt_json(self.tasks_path, "todos", [])
@@ -1239,11 +1709,16 @@ class DiaryVault:
         except Exception:
             return None
 
+    @staticmethod
+    def is_gif_bytes(data: bytes | None) -> bool:
+        return bool(data and len(data) >= 6 and data[:6] in (b"GIF87a", b"GIF89a"))
+
     def _decrypt_photo_data_uri(self, photo_id: str) -> str | None:
         dec = self._decrypt_photo_bytes(photo_id)
         if not dec:
             return None
-        return "data:image/jpeg;base64," + base64.b64encode(dec).decode("ascii")
+        mime = "image/gif" if self.is_gif_bytes(dec) else "image/jpeg"
+        return f"data:{mime};base64," + base64.b64encode(dec).decode("ascii")
 
     @staticmethod
     def _make_thumb_bytes(jpeg_bytes: bytes) -> bytes | None:
@@ -1297,8 +1772,35 @@ class DiaryVault:
             if len(raw_image_bytes) > MAX_PHOTO_FILE_BYTES:
                 return {"ok": False, "error": "Das Bild ist größer als 40 MB."}
 
+            is_gif = self.is_gif_bytes(raw_image_bytes)
             img_bytes = raw_image_bytes
-            if HAS_PIL:
+            if is_gif:
+                if len(raw_image_bytes) > MAX_GIF_FILE_BYTES:
+                    return {"ok": False, "error": "Das GIF ist größer als 12 MB."}
+                if HAS_PIL:
+                    try:
+                        im = Image.open(io.BytesIO(raw_image_bytes))
+                        n_frames = getattr(im, "n_frames", 1)
+                        if n_frames > 1 and max(im.size) > 720:
+                            resamp = getattr(Image, "Resampling", Image).LANCZOS
+                            frames, durations = [], []
+                            for idx in range(min(n_frames, 120)):
+                                im.seek(idx)
+                                fr = im.convert("RGBA")
+                                fr.thumbnail((720, 720), resamp)
+                                frames.append(fr.convert("P", palette=Image.ADAPTIVE))
+                                durations.append(int(im.info.get("duration", 80) or 80))
+                            out = io.BytesIO()
+                            frames[0].save(
+                                out, format="GIF", save_all=True, append_images=frames[1:],
+                                duration=durations, loop=im.info.get("loop", 0), optimize=True,
+                            )
+                            candidate = out.getvalue()
+                            if candidate and len(candidate) < len(raw_image_bytes):
+                                img_bytes = candidate
+                    except Exception:
+                        img_bytes = raw_image_bytes
+            elif HAS_PIL:
                 try:
                     im = Image.open(io.BytesIO(raw_image_bytes))
                     im = ImageOps.exif_transpose(im)
@@ -1331,6 +1833,8 @@ class DiaryVault:
                 "caption": (caption or "").strip()[:120],
                 "added_at": datetime.now().isoformat(timespec="seconds"),
             }
+            if is_gif:
+                meta_item["is_gif"] = True
             entry.setdefault("photos", []).append(meta_item)
             saved_at = self._persist_entry(date_str, entry)
 
@@ -1353,12 +1857,67 @@ class DiaryVault:
             saved_at = self._persist_entry(date_str, entry)
             return {"ok": True, "saved_at": saved_at, "etag": entry.get("etag", "")}
 
+    def rotate_photo(self, date_str: str, photo_id: str, degrees: int = 90) -> dict:
+        """Dreht ein verschlüsseltes Foto um 90/180/270° im Uhrzeigersinn (inkl. Vorschaubild)."""
+        with self._lock:
+            self._require_unlocked()
+            date_str = _validate_date_str(date_str)
+            try:
+                deg = int(degrees) % 360
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "Ungültiger Drehwinkel."}
+            if deg not in (90, 180, 270):
+                return {"ok": False, "error": "Ungültiger Drehwinkel."}
+            if not re.fullmatch(r"ph_[A-Za-z0-9_]{4,60}", photo_id or ""):
+                return {"ok": False, "error": "Ungültige Foto-ID."}
+            if not HAS_PIL:
+                return {"ok": False, "error": "Bildbearbeitung (Pillow) ist nicht verfügbar."}
+            entry = self._load_entry_raw(date_str)
+            if not any(p.get("id") == photo_id for p in entry.get("photos", [])):
+                return {"ok": False, "error": "Foto gehört nicht zu diesem Tag."}
+            raw = self._decrypt_photo_bytes(photo_id)
+            if not raw:
+                return {"ok": False, "error": "Foto konnte nicht geladen werden."}
+            if self.is_gif_bytes(raw):
+                return {"ok": False, "error": "Animierte GIFs können nicht gedreht werden."}
+            try:
+                im = Image.open(io.BytesIO(raw))
+                if im.mode != "RGB":
+                    im = im.convert("RGB")
+                t_enum = getattr(Image, "Transpose", Image)
+                op = {
+                    90: t_enum.ROTATE_270,
+                    180: t_enum.ROTATE_180,
+                    270: t_enum.ROTATE_90,
+                }[deg]
+                im = im.transpose(op)
+                out = io.BytesIO()
+                im.save(out, format="JPEG", quality=86, optimize=True)
+                img_bytes = out.getvalue()
+            except Exception as ex:
+                return {"ok": False, "error": f"Foto konnte nicht gedreht werden: {ex}"}
+            _atomic_write_bytes(self._photo_path(photo_id), self._encrypt_blob(img_bytes, f"photo:{photo_id}".encode("utf-8")))
+            small = self._make_thumb_bytes(img_bytes)
+            if small:
+                try:
+                    _atomic_write_bytes(self._thumb_path(photo_id),
+                                        self._encrypt_blob(small, f"thumb:{photo_id}".encode("utf-8")))
+                except Exception:
+                    pass
+            saved_at = self._persist_entry(date_str, entry)
+            return {"ok": True, "saved_at": saved_at, "etag": entry.get("etag", "")}
+
     def delete_photo(self, date_str: str, photo_id: str) -> dict:
         with self._lock:
             self._require_unlocked()
             date_str = _validate_date_str(date_str)
             entry = self._load_entry_raw(date_str)
             entry["photos"] = [p for p in entry.get("photos", []) if p.get("id") != photo_id]
+            if isinstance(entry.get("scrapbook"), dict) and isinstance(entry["scrapbook"].get("items"), list):
+                entry["scrapbook"]["items"] = [
+                    it for it in entry["scrapbook"]["items"]
+                    if not (isinstance(it, dict) and it.get("type") == "photo" and it.get("photo_id") == photo_id)
+                ]
             saved_at = self._persist_entry(date_str, entry)
             for p_path in (self._photo_path(photo_id), self._thumb_path(photo_id)):
                 if os.path.isfile(p_path):
@@ -1657,6 +2216,12 @@ class DiaryVault:
             if os.path.exists(out_path):  # zwei Backups in derselben Sekunde
                 out_path = out_path.replace(".cozybackup", f"_{secrets.token_hex(2)}.cozybackup")
             tmp_path = out_path + ".tmp"
+            # Schlanke Auto-Backups: unveränderliche verschlüsselte Fotos/GIFs werden in backups/_media_pool/
+            # geteilt statt 10× kopiert; manuelle Exporte bleiben eigenständige Komplett-Dateien.
+            pool_dir = os.path.join(self.backups_dir, "_media_pool")
+            media_refs = []
+            if not manual:
+                os.makedirs(pool_dir, exist_ok=True)
             # ZIP_STORED: verschlüsselte Daten lassen sich nicht komprimieren – das spart nur Zeit
             with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_STORED) as zf:
                 for root, _, files in os.walk(self.data_dir):
@@ -1664,8 +2229,25 @@ class DiaryVault:
                         if fn.endswith(".tmp"):
                             continue
                         fp = os.path.join(root, fn)
-                        arc = os.path.relpath(fp, self.data_dir)
+                        arc = os.path.relpath(fp, self.data_dir).replace("\\", "/")
+                        if not manual and arc.startswith("photos/") and fn.endswith(".enc"):
+                            pool_fp = os.path.join(pool_dir, fn)
+                            try:
+                                src_st = os.stat(fp)
+                                need_copy = True
+                                if os.path.isfile(pool_fp):
+                                    dst_st = os.stat(pool_fp)
+                                    if dst_st.st_size == src_st.st_size and int(dst_st.st_mtime) == int(src_st.st_mtime):
+                                        need_copy = False
+                                if need_copy:
+                                    shutil.copy2(fp, pool_fp)
+                                media_refs.append(fn)
+                                continue
+                            except OSError:
+                                pass
                         zf.write(fp, arc)
+                if not manual and media_refs:
+                    zf.writestr("media_refs.json", json.dumps({"v": 1, "photos": media_refs}).encode("utf-8"))
             os.replace(tmp_path, out_path)
 
             self._last_backup_ts = time.time()
@@ -1682,6 +2264,22 @@ class DiaryVault:
                         os.remove(os.path.join(self.backups_dir, old))
                     except OSError:
                         pass
+                if os.path.isdir(pool_dir):
+                    kept_refs = set()
+                    for fn in existing[:retention]:
+                        try:
+                            with zipfile.ZipFile(os.path.join(self.backups_dir, fn), "r") as zchk:
+                                if "media_refs.json" in zchk.namelist():
+                                    meta_r = json.loads(zchk.read("media_refs.json").decode("utf-8"))
+                                    kept_refs.update(meta_r.get("photos") or [])
+                        except Exception:
+                            pass
+                    for pfn in list(os.listdir(pool_dir)):
+                        if pfn not in kept_refs:
+                            try:
+                                os.remove(os.path.join(pool_dir, pfn))
+                            except OSError:
+                                pass
 
             return {"ok": True, "path": out_path, "filename": os.path.basename(out_path)}
 
@@ -1772,8 +2370,15 @@ class DiaryVault:
                     stage = os.path.join(self.cache_dir, f"restore_stage_{int(time.time())}")
                     shutil.rmtree(stage, ignore_errors=True)
                     os.makedirs(stage, exist_ok=True)
+                    media_refs = []
                     for member in names:
                         if member.endswith("/"):
+                            continue
+                        if member == "media_refs.json":
+                            try:
+                                media_refs = json.loads(zf.read(member).decode("utf-8")).get("photos") or []
+                            except Exception:
+                                media_refs = []
                             continue
                         norm = os.path.normpath(member)
                         if norm.startswith("..") or os.path.isabs(norm):
@@ -1782,6 +2387,18 @@ class DiaryVault:
                         os.makedirs(os.path.dirname(dest), exist_ok=True)
                         with zf.open(member) as src_f, open(dest, "wb") as dst_f:
                             shutil.copyfileobj(src_f, dst_f)
+                    if media_refs:
+                        pool_dir = os.path.join(os.path.dirname(os.path.abspath(backup_zip_path)), "_media_pool")
+                        stage_photos = os.path.join(stage, "photos")
+                        os.makedirs(stage_photos, exist_ok=True)
+                        for pfn in media_refs:
+                            if not re.fullmatch(r"ph_[A-Za-z0-9_]{4,60}(\.thumb)?\.enc", str(pfn)):
+                                continue
+                            src_p = os.path.join(pool_dir, pfn)
+                            if not os.path.isfile(src_p):
+                                src_p = os.path.join(self.photos_dir, pfn)
+                            if os.path.isfile(src_p):
+                                shutil.copy2(src_p, os.path.join(stage_photos, pfn))
 
                 backup_old = self.data_dir + f"_old_{int(time.time())}"
                 os.replace(self.data_dir, backup_old)
@@ -1799,6 +2416,8 @@ class DiaryVault:
                 self._index = {}
                 self._entry_cache = {}
                 self._recurring = []
+                self._tasks = []
+                self._events = []
                 self._settings = dict(DEFAULT_SETTINGS)
                 self._dirty_since_backup = False
                 return {"ok": True, "pre_import_backup": pre_import}
@@ -1904,12 +2523,16 @@ class DiaryVault:
                 hl_html = f"<div class='hl'><strong>✨ Tages-Highlight:</strong> {html_lib.escape(entry['highlight'])}</div>" if entry.get("highlight") else ""
                 body_html = html_lib.escape(entry.get("body") or "").replace("\n", "<br>")
 
+                photo_uri_map = {}
+                photo_cap_map = {}
                 photos_html = ""
                 if entry.get("photos"):
                     p_parts = []
                     for p in entry["photos"]:
                         uri = self._decrypt_photo_data_uri(p["id"])
                         if uri:
+                            photo_uri_map[p["id"]] = uri
+                            photo_cap_map[p["id"]] = p.get("caption") or ""
                             cap = f"<figcaption>{html_lib.escape(p.get('caption') or '')}</figcaption>" if p.get("caption") else ""
                             p_parts.append(f"<figure class='polaroid'><img src='{uri}' alt='Foto' />{cap}</figure>")
                     if p_parts:
@@ -1923,6 +2546,116 @@ class DiaryVault:
                     )
                     todos_html = f"<ul class='todos'>{t_items}</ul>"
 
+                sb_sheet_cls = ""
+                sb_sheet_style = ""
+                sb_under_html = ""
+                sb_over_html = ""
+                if self._has_scrapbook(entry):
+                    sb = self._sanitize_scrapbook(entry.get("scrapbook"))
+                    sb_ref = 420.0
+                    book_w = 420.0
+                    bg_map = {
+                        "default": "#fbf7f2", "cream": "#fbf5ea", "blush": "#fceef1", "sage": "#edf4ea",
+                        "lavender": "#f2eefb", "sky": "#eaf4fc", "peach": "#fdf0e4", "butter": "#fdf9e2",
+                        "sunset": "linear-gradient(145deg,#fde3df,#fdebd3 55%,#f2e3fb)",
+                        "aurora": "linear-gradient(145deg,#e4f4ec,#e8effc 52%,#f3e7fb)",
+                        "night": "linear-gradient(155deg,#211c33,#302749)",
+                        "forest": "linear-gradient(155deg,#1d2b24,#2b3d33)",
+                    }
+                    bg_css = sb["color"] if (sb["bg"] == "custom" and sb["color"]) else bg_map.get(sb["bg"], "#fbf7f2")
+                    is_dark = sb["bg"] in ("night", "forest")
+                    if not is_dark and sb["bg"] == "custom" and len(sb["color"]) == 7:
+                        try:
+                            r_c, g_c, b_c = int(sb["color"][1:3], 16), int(sb["color"][3:5], 16), int(sb["color"][5:7], 16)
+                            is_dark = (0.299 * r_c + 0.587 * g_c + 0.114 * b_c) < 130
+                        except ValueError:
+                            pass
+                    sb_sheet_cls = f" sb-sheet-book sb-pat-{sb['pattern']}" + (" sb-dark-book" if is_dark else "")
+                    sb_sheet_style = f" style='background:{bg_css}'"
+                    svg_labels = {
+                        "svg:washi_pink": "🎀", "svg:washi_sage": "🌿", "svg:washi_lav": "💜",
+                        "svg:washi_grid": "📎", "svg:washi_stars": "✨", "svg:tape_clear": "📌",
+                        "svg:heart_paper": "💗", "svg:star_sparkle": "⭐", "svg:stamp_cozy": "📮",
+                        "svg:ribbon_bow": "🎀", "svg:leaf_branch": "🌱", "svg:cloud_cute": "☁️",
+                    }
+                    note_bg_map = {
+                        "butter": "#fff4b8", "blush": "#fde0e4", "sage": "#e1f0dc",
+                        "lavender": "#eae3fa", "sky": "#def0fc", "cream": "#fffaf0",
+                    }
+                    under_items, over_items = [], []
+                    max_y_px = 280.0
+                    book_pin_svg = "<svg class='sb-bpin' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'><ellipse cx='22.5' cy='33.5' rx='9.5' ry='3.2' transform='rotate(-14 22.5 33.5)' fill='rgba(45,28,18,0.22)'/><circle cx='17.5' cy='34.2' r='1.5' fill='rgba(55,38,26,0.58)'/><line x1='17.6' y1='34.0' x2='19.8' y2='25.6' stroke='#687078' stroke-width='2.3' stroke-linecap='round'/><line x1='18.1' y1='32.2' x2='19.6' y2='26.4' stroke='#e2e8f0' stroke-width='0.95' stroke-linecap='round'/><g transform='rotate(14 20 22)'><ellipse cx='20' cy='24.6' rx='7.4' ry='3.1' fill='#9c2631'/><ellipse cx='20' cy='23.4' rx='7.4' ry='2.9' fill='#d9414e'/><path d='M15.7 22.6 C17.0 18.6 17.2 15.2 16.0 12.1 L24.0 12.1 C22.8 15.2 23.0 18.6 24.3 22.6 Z' fill='#c73542'/><path d='M17.3 21.8 C18.1 18.4 18.2 15.4 17.5 12.8 L19.4 12.8 C19.8 15.4 19.7 18.4 19.0 21.8 Z' fill='rgba(255,185,190,0.48)'/><ellipse cx='20' cy='11.4' rx='8.8' ry='3.9' fill='#b32c38'/><ellipse cx='20' cy='9.9' rx='8.6' ry='3.7' fill='#ed5260'/><ellipse cx='17.3' cy='8.9' rx='3.5' ry='1.4' fill='rgba(255,255,255,0.54)'/></g></svg>"
+                    book_tape_svg = "<svg class='sb-btape' viewBox='0 0 120 34' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'><polygon points='4,2 116,2 119,6 115,10 119,14 115,18 119,22 115,26 119,30 115,32 4,32 1,29 5,25 1,21 5,17 1,13 5,9 1,5' fill='rgba(255,250,235,0.74)' stroke='rgba(195,180,152,0.48)' stroke-width='1'/><path d='M10,5 L110,5 M8,29 L112,29' stroke='rgba(255,255,255,0.56)' stroke-width='1'/><polygon points='22,3 54,3 38,31 12,31' fill='rgba(255,255,255,0.28)'/></svg>"
+                    try:
+                        with open(os.path.join(os.path.dirname(__file__), "ui", "stickers.json"),encoding="utf-8") as handle:
+                            artwork = json.load(handle)
+                    except OSError:
+                        artwork = {}
+                    for it in sorted(sb["items"], key=lambda x: x["z"]):
+                        left_px = round((float(it["x"]) / 100.0) * book_w, 1)
+                        top_px = round((float(it["y"]) / 100.0) * sb_ref, 1)
+                        w_px = round(max(20.0, (float(it["size"]) / 100.0) * sb_ref), 1)
+                        max_y_px = max(max_y_px, top_px + w_px * 0.65 + 24.0)
+                        t = it.get("type")
+                        frag = ""
+                        if t == "sticker":
+                            lbl = svg_labels.get(it["sticker"], it["sticker"])
+                            visual = html_lib.escape(lbl)
+                            if it["sticker"] in artwork:
+                                encoded = _b64e(artwork[it["sticker"]].encode("utf-8"))
+                                visual = f"<img style='display:block;width:{w_px}px' src='data:image/svg+xml;base64,{encoded}'/>"
+                            frag = (
+                                f"<span class='sb-st'  style='left:{left_px}px;top:{top_px}px;font-size:{round(w_px * 0.88, 1)}px;"
+                                f"transform:translate(-50%,-50%) rotate({it['rot']}deg);z-index:{it['z']}'>{visual}</span>"
+                            )
+                        elif t == "photo":
+                            uri = photo_uri_map.get(it["photo_id"])
+                            if uri:
+                                cap = html_lib.escape(photo_cap_map.get(it["photo_id"], ""))
+                                cap_el = f"<span class='sb-bcap'>{cap}</span>" if (it["frame"] == "polaroid" and cap) else ""
+                                frag = (
+                                    f"<div class='sb-bphoto sb-f-{it['frame']}' style='left:{left_px}px;top:{top_px}px;width:{w_px}px;"
+                                    f"transform:translate(-50%,-50%) rotate({it['rot']}deg);z-index:{it['z']}'><img src='{uri}' alt='Foto' />{cap_el}</div>"
+                                )
+                        elif t == "note":
+                            nbg = note_bg_map.get(it["color"], "#fff4b8")
+                            pin_kind = it.get("pin", "pin")
+                            pin_el = book_pin_svg if pin_kind == "pin" else (book_tape_svg if pin_kind == "tape" else "")
+                            ntxt = it["text"]
+                            eff_len = len(ntxt) + (ntxt.count("\n")) * 16
+                            nfac = 1.0 if eff_len <= 24 else (0.88 if eff_len <= 48 else (0.76 if eff_len <= 80 else (0.66 if eff_len <= 120 else 0.58)))
+                            nfs = round(max(7.5, min(20.0, w_px * 0.118 * nfac)), 1)
+                            frag = (
+                                f"<div class='sb-bnote' style='left:{left_px}px;top:{top_px}px;width:{w_px}px;background:{nbg};font-size:{nfs}px;"
+                                f"transform:translate(-50%,-50%) rotate({it['rot']}deg);z-index:{it['z']}'>{pin_el}<span class='sb-bnote-txt'>{html_lib.escape(ntxt)}</span></div>"
+                            )
+                        if frag:
+                            (under_items if it.get("layer") == "under" else over_items).append(frag)
+
+                    under_paths, over_paths = [], []
+                    for s_obj in sb.get("strokes") or []:
+                        pts = s_obj["pts"]
+                        for pt in pts:
+                            max_y_px = max(max_y_px, (float(pt[1]) / 100.0) * sb_ref + 24.0)
+                        d_str = f"M {round(pts[0][0]*sb_ref/100.0, 1)} {round(pts[0][1]*sb_ref/100.0, 1)} " + " ".join(
+                            f"L {round(pt[0]*sb_ref/100.0, 1)} {round(pt[1]*sb_ref/100.0, 1)}" for pt in pts[1:]
+                        )
+                        op = "0.38" if s_obj["tool"] == "marker" else "1"
+                        sw = round(float(s_obj["width"]) * (2.4 if s_obj["tool"] == "marker" else 1.0) * (sb_ref / 100.0), 2)
+                        pel = f"<path d='{d_str}' fill='none' stroke='{s_obj['color']}' stroke-width='{sw}' stroke-opacity='{op}' stroke-linecap='round' stroke-linejoin='round' />"
+                        slayer = s_obj.get("layer") or ("under" if s_obj["tool"] == "marker" else "over")
+                        (under_paths if slayer == "under" else over_paths).append(pel)
+
+                    vb_h_px = round(max(280.0, min(7200.0, max_y_px)), 1)
+                    if under_paths:
+                        sb_under_html += f"<svg class='sb-bsvg sb-bsvg-under' viewBox='0 0 {int(book_w)} {vb_h_px}' preserveAspectRatio='none'>{''.join(under_paths)}</svg>"
+                    if under_items:
+                        sb_under_html += f"<div class='sb-blayer sb-blayer-under'>{''.join(under_items)}</div>"
+                    if over_items:
+                        sb_over_html += f"<div class='sb-blayer sb-blayer-over'>{''.join(over_items)}</div>"
+                    if over_paths:
+                        sb_over_html += f"<svg class='sb-bsvg sb-bsvg-over' viewBox='0 0 {int(book_w)} {vb_h_px}' preserveAspectRatio='none'>{''.join(over_paths)}</svg>"
+
                 tags_html = ""
                 if entry.get("tags"):
                     tags_html = "<div class='tags'>" + "".join(f"<span>#{html_lib.escape(t)}</span>" for t in entry["tags"]) + "</div>"
@@ -1933,9 +2666,15 @@ class DiaryVault:
                     <div class="date">{html_lib.escape(d)}</div>
                     <div class="meta">{mood_badge}{fav_badge}</div>
                   </header>
-                  {title_html}
-                  {hl_html}
-                  <div class="body">{body_html}</div>
+                  <div class="entry-sheet{sb_sheet_cls}"{sb_sheet_style}>
+                    {sb_under_html}
+                    <div class="entry-sheet-text">
+                      {title_html}
+                      {hl_html}
+                      <div class="body">{body_html}</div>
+                    </div>
+                    {sb_over_html}
+                  </div>
                   {photos_html}
                   {todos_html}
                   {tags_html}
@@ -1969,6 +2708,34 @@ class DiaryVault:
   .todos li.done {{ text-decoration: line-through; color: #9a8881; }}
   .tags {{ margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }}
   .tags span {{ background: #efe9f7; color: #5b4c73; padding: 3px 9px; border-radius: 999px; font-size: 12px; }}
+  .entry-sheet {{ position: relative; border-radius: 14px; padding: 12px 16px; overflow: hidden; }}
+  .entry-sheet-text {{ position: relative; z-index: 2; }}
+  .sb-sheet-book {{ width: 420px; max-width: 100%; margin: 6px auto; min-height: 360px; padding: 14px 14px 24px; border: 1px solid #ece3dc; box-shadow: 0 3px 12px rgba(84,62,52,0.06); }}
+  .sb-dark-book, .sb-dark-book h2, .sb-dark-book .body {{ color: #f5efe9; }}
+  .sb-blayer {{ position: absolute; inset: 0; pointer-events: none; }}
+  .sb-blayer-under {{ z-index: 1; }}
+  .sb-blayer-over {{ z-index: 3; }}
+  .sb-bsvg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
+  .sb-bsvg-under {{ z-index: 1; }}
+  .sb-bsvg-over {{ z-index: 4; }}
+  .sb-bnote {{ aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 21% 10% 12%; box-sizing: border-box; overflow: visible; border-radius: 3px 3px 14px 3px; }}
+  .sb-bnote-txt {{ display: block; width: 100%; max-height: 100%; overflow: hidden; white-space: pre-wrap; }}
+  .sb-bpin {{ position: absolute; top: -15%; left: 50%; transform: translateX(-44%); width: 30%; height: 30%; pointer-events: none; filter: drop-shadow(1px 2px 2px rgba(40,22,15,0.24)); }}
+  .sb-btape {{ position: absolute; top: -11%; left: 50%; transform: translateX(-50%) rotate(-2.2deg); width: 64%; height: 22%; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(40,28,20,0.16)); }}
+  .sb-book {{ position: relative; width: 320px; aspect-ratio: 4/5; border-radius: 14px; border: 1px solid #e6ddd6; overflow: hidden; margin: 14px 0; }}
+  .sb-blayer {{ position: absolute; inset: 0; z-index: 3; }}
+  .sb-bsvg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
+  .sb-book .sb-st {{ position: absolute; line-height: 1; user-select: none; }}
+  .sb-bphoto {{ position: absolute; box-sizing: border-box; }}
+  .sb-bphoto img {{ width: 100%; display: block; }}
+  .sb-f-polaroid {{ background: #fff; padding: 5px 5px 14px; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }}
+  .sb-f-soft img {{ border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }}
+  .sb-f-tape {{ background: #fff; padding: 3px; box-shadow: 0 4px 10px rgba(0,0,0,0.16); }}
+  .sb-bcap {{ display: block; font-size: 9px; text-align: center; color: #6f5b53; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  .sb-bnote {{ position: absolute; padding: 7px 8px; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); font-size: 10.5px; line-height: 1.35; color: #3f312b; white-space: pre-wrap; word-break: break-word; box-sizing: border-box; }}
+  .sb-pat-dots {{ background-image: radial-gradient(rgba(120,100,90,0.22) 1.2px, transparent 1.2px); background-size: 18px 18px; }}
+  .sb-pat-lined {{ background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(120,100,90,0.16) 23px 24px); }}
+  .sb-pat-grid {{ background-image: linear-gradient(rgba(120,100,90,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(120,100,90,0.14) 1px, transparent 1px); background-size: 20px 20px; }}
   @media print {{ body {{ background: #fff; padding: 0; }} .print-btn {{ display: none; }} .entry {{ box-shadow: none; }} }}
 </style>
 </head>

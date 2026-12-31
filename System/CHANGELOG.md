@@ -1,13 +1,157 @@
-# CozyDiary – Update-Protokoll (`CozyDiary_CHANGELOG.md`)
+# CozyDiary – Update-Protokoll
 
-- **Aktuelle Version:** `v2.3`
-- **Stand:** 04.12.2026
-- **Paket:** `CozyDiary_v2.3.zip`
-- **Google-Drive-Ordner:** `CozyDiary/` (ältere Versionen liegen in `CozyDiary/Archiv/`)
+## v5.0 · Windows und Android · 31.12.2026
+- Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
+- Regen, Waldwind und Kaminfeuer sind optional und bleiben auf dem jeweiligen Gerät.
+- Für gemeinsamen Stil auf PC und Android die Designfreigabe auf beiden Geräten aktivieren und beide entsperren. Die letzte Änderung zählt, einschließlich Aktivierung. Uhren möglichst automatisch einstellen. Der Tagebuchabgleich bleibt unabhängig.
 
 ---
 
-## v2.3 (Aktuell) – 05.12.2026 · App 1.7
+## v4.1 · Windows und Android · 31.12.2026
+- Der Schreibimpuls steht direkt über dem Tagebuch.
+- In den Windows-Einstellungen nimmt die Update-Prüfung nur eine kompakte Zeile ein.
+- Abendrot, Nacht und Klassisch (Sakura Dusk ohne Landschaft) sind direkt auswählbar. Die Markierung zeigt das aktive Design.
+ 
+---
+
+## v4.0 · Windows und Android · 31.12.2026
+- Abendrot und Nacht mit Berglandschaft. Die klassischen Designs bleiben in den Einstellungen verfügbar.
+- Neue Seiten zeigen Text und Scrapbook am PC nebeneinander und am Handy untereinander. Die Gestaltung skaliert als Ganzes. Bereits dekorierte Seiten behalten das bisherige Layout mit ihren Positionen und Absatzankern.
+- „Ansicht“ am PC und „Aa“ auf Android öffnen weitere Schreibwerkzeuge und den Zoom.
+- Bitte beide Geräte auf v4.0 aktualisieren. Die APK über die bisherige Installation installieren. Vorhandene Kopplung behalten. Für den automatischen Abgleich müssen beide Geräte im selben lokalen Netz sein und der PC muss erreichbar sein. Android prüft im Vordergrund regelmäßig, im Hintergrund kann sich der Abgleich verzögern.
+- Android sichert vorhandene Daten lokal vor dem ersten Abgleich oder Speichern. Eine unvollständige Dateiliste gilt nicht als Löschauftrag.
+- GitHub-Updates werden zur Bestätigung angeboten. Unter Windows die Online-Prüfung in den Einstellungen aktivieren und das Paket manuell installieren. Android bietet die APK nach Freigabe zur Installation an.
+
+---
+
+## v3.0 · Windows und Android · 30.12.2026
+- Ein gemeinsamer Editor zeigt Formatierungen direkt beim Schreiben und unterstützt Rückgängig und Wiederholen.
+- Ein mitwachsendes Blatt verwendet lokal eingebettete Schriftarten und 60 identische Stickermotive. Über „Am Absatz“ folgen Elemente beim Schreiben dem Absatz. „Lesen“ zeigt den Text vergrößert ohne Dekoration.
+- Die Windows-Ansicht unterstützt Fokus und Zoom. Am Handy lässt sich das Blatt außerhalb des Gestaltungsmodus mit zwei Fingern vergrößern.
+- Gekoppelte Geräte gleichen sich im selben WLAN ab. Bei geöffneter, entsperrter App prüft Android etwa alle acht Sekunden und kurz nach dem Speichern auf Änderungen. Der Hintergrundabgleich hängt von Android ab.
+- Bei Schreibfehlern versucht CozyDiary, einen verschlüsselten Entwurf abzulegen. Alte Einträge werden beim Öffnen nicht umgeschrieben.
+- Bitte beide Geräte aktualisieren und vorher ein vollständiges verschlüsseltes Backup anlegen. Ältere Clients kennen Absatzanker und Layoutoptionen nicht. Bei parallelen Änderungen denselben Absatz nach dem Zusammenführen prüfen.
+- Twemoji von Twitter und weiteren Mitwirkenden, CC BY 4.0. Lizenzhinweise liegen unter THIRD_PARTY.txt.
+
+---
+
+## v2.11 – 11.12.2026 · App 2.5
+**Lösung 2: Echtes 1:1-Notizbuch-Blatt (420 px zentriert auf PC, proportional skaliert auf Android & im Druckbuch)**
+
+### Echtes 1:1-Notizbuch-Layout zwischen PC, Android & Druckbuch
+- **Festes, zentriertes Notizbuch-Blatt am PC (`max-width: 420px`):** Die Schreibseite ruht am PC jetzt als aufgeräumtes, dezent eingerahmtes Notizbuch-Blatt in der Mitte der Tagebuch-Karte – mit klar sichtbaren Seitenrändern für entspanntes Gestalten.
+- **Vollständig proportionale Skalierung (`--sb-s = pageW / 420`):** Auf schmaleren Bildschirmen (Handy oder schmales PC-Fenster) skalieren **Innenabstand, Überschrift, Schriftgröße, Zeilenabstand, Papier-Linien, Sticker, Klebezettel, Fotos und Zeichnungen** alle mit exakt demselben Faktor.
+  - Ein Klebezettel ganz am rechten Rand am Handy sitzt am PC ebenfalls **ganz am rechten Rand**.
+  - Ein Herz direkt neben der Überschrift und über der gestrichelten Linie sitzt auf beiden Geräten **exakt an derselben Stelle**.
+  - Selbst **Zeilenumbrüche** und **Marker-Hervorhebungen** bleiben zwischen PC, Handy und HTML-/PDF-Druckbuch nahezu 1:1 deckungsgleich.
+- **Einheitliche Typografie auf PC & Android:** Schriftgrößen (*Kompakt 15 px*, *Normal 16,5 px*, *Groß 19 px*, *Sehr groß 21,5 px*) und Zeilenabstände (*Eng 1,42*, *Normal 1,65*, *Luftig 1,98*) sind jetzt auf beiden Geräten identisch abgestimmt; auf Android nutzt die Tagebuch-Karte schmalere Außenränder für maximal große Darstellung.
+- **Realistische 3D-Pinnadel & großer gezackter Klebestreifen** aus v2.10 unverändert enthalten.
+
+---
+
+## v2.10 – 11.12.2026 · App 2.4 *(Archiviert in `Archiv/`)*
+**Variante B: 1:1-Horizontal- & Vertikal-Maßstab zwischen PC & Handy, realistische rote 3D-Pinnadel & großer gezackter Klebestreifen**
+
+### Exakte horizontale & vertikale Positionierung (Variante B, PC, Android & Druckbuch)
+- **Einheitlicher Buch-Maßstab für `x`, `y`, Größe & Zeichnungen (`360 px = 100 Einheiten`):** Auch die horizontale Position (`x`) wird jetzt fest ab dem linken Seitenrand berechnet statt prozentual über die gesamte Fensterbreite gestreckt. Ein Sticker direkt neben der Überschrift oder ein Klebezettel am Text sitzt auf PC und Handy jetzt horizontal wie vertikal pixelgenau an derselben Stelle.
+- **Sanftes Rand-Klemmen auf schmalen Bildschirmen (`sbVisLeftPx`):** Elemente, die am breiten PC weiter rechts abgelegt wurden, bleiben am schmalen Handy zuverlässig sichtbar am rechten Rand (und wandern beim Anfassen sofort ohne Sprung mit).
+- **Einheitlicher Innenabstand & Titel-Ausrichtung:** PC und Android nutzen denselben Seiten-Innenabstand (`12px 14px`) und dieselbe Titelgröße (`20px`), sodass Text und Deko oben links exakt übereinander passen.
+
+### Realistische 3D-Pinnadel & großer Klebestreifen auf Klebezetteln
+- **Kein Abschneiden mehr am oberen Zettelrand (`overflow: visible`):** `overflow: hidden` gilt jetzt nur noch für den inneren Zetteltext – Pinnadel und Klebestreifen stehen plastisch über die obere Kante hinaus.
+- **Realistische rote 3D-Stecknadel:** Klassische rote/korallfarbene Pushpin-Nadel mit sichtbarem Einstichloch im Papier, metallischer Nadelspitze, leichtem schrägem Schlagschatten und geneigtem 3D-Steckkopf (Kragen, Schaft, glänzende Kappe) – proportional zur Zettelgröße (`30 %`).
+- **Größerer, realistischer Klebestreifen:** Deutlich breiter und höher (`64 % × 22 %` der quadratischen Zettelgröße), halb auf dem Zettel und halb auf dem Hintergrundpapier, halbtransparent mit fein gezackten Abrisskanten und sanftem Lichtreflex – auf PC, Android und im HTML-/PDF-Druckbuch.
+
+---
+
+## v2.9 – 11.12.2026 · App 2.3 *(Archiviert in `Archiv/`)*
+**Einheitlicher Scrapbook-Maßstab zwischen PC & Handy (Option 1), isotrope SVG-Zeichnungen & nahtloser Standard-Hintergrund auf Android**
+
+### Einheitlicher Scrapbook-Maßstab auf PC, Android & im Druckbuch
+- **Gleiche Position & Größe relativ zu Überschrift und gestrichelter Linie:** Horizontale Positionen (`x`) bleiben prozentual zur Seitenbreite (`0–100 %`), während vertikale Position (`y`), Element-Größe (`size`) und Strichstärke jetzt auf einer festen Buch-Referenz (`360 px = 100 Einheiten`) basieren – unabhängig davon, wie breit das PC-Fenster ist. Ein Sticker rechts über der gestrichelten Linie am Handy sitzt am PC jetzt ebenfalls exakt über der gestrichelten Linie und hat zur Schrift dieselbe harmonische Größe.
+- **Angleichung der Titelzeilen-Höhe (PC & Android):** Oberer Abstand und Überschrift-Höhe sind auf PC und Handy angeglichen (~46–47 px bis zur gestrichelten Linie), sodass Elemente oben auf beiden Geräten praktisch pixelgleich sitzen.
+- **Verzerrungsfreie SVG-Zeichnungen (`viewBox` in echten Pixeln):** Stift- und Marker-Striche werden jetzt isotrop gerendert – gestochen scharf, exakt rund und ohne elliptische Verzerrung bei breiten PC-Fenstern (inkl. punktgenauem Pixel-Radierer und erweitertem Höhenbereich bis 7.200 px für sehr lange Einträge).
+- **Einheitliches HTML-/PDF-Druckbuch:** Auch das Druckbuch nutzt exakt denselben `360 px`-Maßstab für Klebezettel, Sticker, Fotos und Zeichnungen.
+
+### Optik-Feinschliff auf Android
+- **Nahtloser Standard-Hintergrund (`.sb-bg-default`):** Auf Android nutzt die Schreibfläche im Standard-Look jetzt direkt dieselbe Papierfarbe (`var(--bg-journal)`) wie die Tagebuch-Karte – der bisherige weiße Kasten entfällt, und PC und Handy wirken optisch wie aus einem Guss.
+
+---
+
+## v2.8 – 10.12.2026 · App 2.2 *(Archiviert in `Archiv/`)*
+**Quadratische Klebezettel mit adaptiver Schrift, flüssiges 2-Finger-Scrapbook auf Android & massiv stabilisierte WLAN-Synchronisation**
+
+- Echte quadratische Klebezettel (`1:1`) mit automatisch leicht verkleinerter Schrift (`calcNoteFontPx`) auf PC, Android & im Druckbuch.
+- Flüssiges 1-Finger-Verschieben & 2-Finger-Skalieren/-Rotieren/-Schieben ohne DOM-Neubau während der Geste auf Android.
+- WLAN-Sync stabilisiert: kein PC-Echo bei unverändertem offenen Tag, SHA-256 statt 1-Sekunden-Zeitstempel-Cache für Einträge (`SyncClient.java`), zahlen- & feldreihenfolge-sicherer 3-Wege-Merge (`Merge.java` & `sync_merge.py`) sowie lückenlose Merge-Basis-Registrierung.
+
+---
+
+## v2.7 – 10.12.2026 · App 2.1 *(Archiviert in `Archiv/`)*
+**Großes Scrapbook-Redesign: Scrapbook direkt auf der Tagebuch-Schreibseite (PC & Android), echte Klebezettel mit Pinnadel/Klebestreifen & textgenaue Papier-Muster**
+
+- Eine einzige gestaltbare Tagebuch-Seite mit kompaktem Werkzeug-Dock oben (**Option A**), **Marker** standardmäßig hinter dem Text, **Stift/Sticker/Fotos/Notizen** vor dem Text (frei umschaltbar).
+- Textgenaue Papier-Muster (*Liniert*, *Kariert*, *Punkte*) an der tatsächlichen Zeilenhöhe (`--entry-line-px`) ausgerichtet, automatischer Hell-Kontrast auf dunklen Seiten und Post-it-Look mit 📌 Pinnadel / 🩹 Klebestreifen.
+
+---
+
+## v2.6.1 – 10.12.2026 · App 2.0.1 *(Archiviert in `Archiv/`)*
+**Kritischer Bugfix: Scrapbook-Rendering (Sticker, Notizen, Fotos & Malen) auf PC & Android + Windows-Dateifilter für Fotos/GIFs & .ics**
+
+- `svg.className = ...` durch `svg.setAttribute("class", ...)` ersetzt und Sonderzeichen (`&` / `-`) aus den Windows-Dateifiltern (`cozy_diary.py`) entfernt.
+
+---
+
+## v2.6 – 10.12.2026 · App 2.0 *(Archiviert in `Archiv/`)*
+**Neu: 10 Emotionen mit smarter „Top 4 & …“-Auswahl (PC & Android), umschaltbare Screenshots (Android) & abgesicherter App-Updater**
+
+- 4 neue Pastell-Stimmungen (**Dankbar**, **Begeistert**, **Gestresst**, **Wütend**) inkl. Top-4-Sortierung & `•••`-Kreis, umschaltbare Screenshots (Android) sowie APK-Versions- & Signaturprüfung im Updater.
+
+---
+
+## v2.5 – 08.12.2026 · App 1.9 *(Archiviert in `Archiv/`)*
+**Neu: Komplettes Scrapbook (Stufe 1–3 inkl. GIFs & schlanken Backups), Jährliche Ereignisse & Handy-Kalender-Import, Vollbild-Foto-Betrachter**
+
+### Jährliche Ereignisse & Handy-Kalender-Import (`events.enc`, PC & Android)
+- **Geburtstage, Jahrestage & Termine:** Im Kalender lassen sich eigene jährliche oder einmalige Ereignisse anlegen (inkl. optionalem Geburts-/Startjahr für automatische Alters- bzw. Jahresberechnung und 29.02.-Schaltjahr-Regel).
+- **Tages-Banner & „Bald anstehend“:** Am jeweiligen Tag erscheint oben in der Tagesansicht eine Karte mit **+ Ins Tagebuch**-Knopf; an „Heute“ zeigt eine kompakte Leiste die nächsten 14 Tage an. Im Mini- und Monatskalender werden Tage mit Ereignis markiert.
+- **Handy-Kalender-Import (Android, rein lesend):** Unter *Kalender → 📱 Aus Handy-Kalender importieren …* fragt die App erst auf Wunsch nach Lesezugriff (`READ_CALENDAR`), zeigt alle Handy-Kalender mit Häkchen zur Auswahl und übernimmt ausgewählte Termine verschlüsselt in `events.enc`. Über `UID_2445` / `_SYNC_ID` entstehen bei erneutem Import keine Duplikate; der Handy-Kalender wird niemals verändert.
+- **`.ics`-Import am PC:** Unter *Kalender → 📥 .ics-Kalender importieren* lassen sich `.ics`-Dateien (z. B. Google-Kalender, Apple, Outlook) direkt lokal einlesen – ebenfalls mit Duplikat-Schutz.
+- **Abgleich:** `events.enc` wird komplett verschlüsselt per WLAN-Sync zwischen PC und Handy abgeglichen (inkl. 3-Wege-Merge nach Element-ID).
+- **Fix (Android-Oberfläche):** Fehlender `async`-Modifikator im globalen Klick-Handler beim Ereignis-Löschen behoben.
+
+### Scrapbook Stufe 1, 2 & 3 (PC & Android)
+- **Animierte GIFs (bis 12 MB):** Neben Fotos lassen sich jetzt auch animierte `.gif`-Dateien verschlüsselt hochladen, in Polaroids und frei auf der Scrapbook-Seite platzieren (mit **GIF**-Badge und **⏸/▶ GIFs**-Pause-Schalter).
+- **Schlankere Auto-Backups (PC):** Automatische Backups in `backups/` teilen sich unveränderliche verschlüsselte Fotos/GIFs über `backups/_media_pool/` statt sie 10× zu kopieren (veraltete Pool-Dateien werden automatisch bereinigt). Manuelle `.cozybackup`-Exporte bleiben vollständige Einzeldateien.
+- **Gestaltbare Tagesseite im 4:5-Buchformat:** Direkt über **🎨 Scrapbook** in der Tagesansicht aufklappbar (öffnet sich automatisch bei gestalteten Tagen). Alle Koordinaten und Striche sind prozentual gespeichert – PC und Handy zeigen exakt dieselbe Seite.
+- **Hintergründe, Farben & Papier-Muster:** 12 Pastell- und Dunkel-Hintergründe (inkl. Verläufen), freier Farbwähler sowie 5 Papier-Muster (*Blanko*, *Punkte*, *Liniert*, *Kariert*, *Sterne*).
+- **60 eingebaute Cozy-Sticker:** 12 Vektor-SVGs (5 Washi-Tapes, Klebestreifen, Papier-Herz, Glitzer-Stern, Cozy-Briefmarke, Schleife, Zweig, Wolke) + 48 Emojis (*Cozy*, *Natur*, *Vibes*).
+- **Fotos frei auf der Seite anordnen (Tab 📷 Fotos):** Vorhandene Tagesfotos per 1 Klick auf die Seite legen (verweist nur auf die verschlüsselte Foto-ID – kein doppelter Speicher), mit 4 Rahmen-Stilen (*Polaroid*, *Weich*, *Tape*, *Pur*), frei skalier-, dreh- und stapelbar; Doppelklick bzw. **🔍** öffnet das Foto direkt im Vollbild-Betrachter.
+- **Haftzettel / Notizen (Tab 📝 Notiz):** Frei platzierbare Klebezettel in 6 Pastell-Farben für kleine Überschriften, Daten oder Sprüche direkt auf der Seite (Text & Farbe jederzeit direkt in der Auswahl-Leiste änderbar).
+- **Vektor-Malen (Tab ✏️ Malen):** **Stift**, halbtransparenter **Marker** und **Strich-Radierer**, 12 Cozy-Farben + eigener Farbwähler, 4 Strichstärken, **Zurück/Vor** (`↶`/`↷`) sowie Umschalter **Über Elementen / Hinter Elementen** (z. B. für Pastell-Akzente hinter Fotos). Speichert geglättete Vektor-Pfade statt schwerer Pixelbilder – gestochen scharf auf jedem Bildschirm und winzig im Speicher.
+- **Bedienung & Sync:** Am PC per Maus verschieben, skalieren, drehen & malen; am Handy per 1-Finger-Verschieben, 2-Finger-Skalieren/Drehen sowie Scroll-Sperre beim Malen. Alles liegt verschlüsselt im Tageseintrag (`scrapbook`), wird über Element- und Strich-IDs konfliktfrei per 3-Wege-Merge abgeglichen und erscheint komplett im HTML-Druckbuch.
+
+### Foto-Ansicht (PC & Android)
+- **Echter Vollbild-Betrachter (Lightbox):** Fotos füllen jetzt den gesamten Bildschirm statt eines kleinen Popups. Ein Klick/Tippen aufs Foto blendet alle Leisten kurz aus.
+- **Zoomen & Verschieben:** Am PC per Mausrad (`100 %–400 %`), Doppelklick (`220 %`), Ziehen und Tastenkürzeln (`+`, `-`, `0`); am Handy per Zwei-Finger-Zoom (Pinch-to-Zoom), Doppeltippen und Finger-Verschieben.
+- **Direkt durchblättern:** Pfeile `‹` / `›` und Zähler (`2 / 5`), am PC per Pfeiltasten (`←`/`→`), am Handy per Wischen.
+- **Echte Detail-Lupe am PC (Hover-Lupe):** Über **🔍 Lupe** (Taste `L`) erscheint ein rundes Vergrößerungsglas unter dem Mauszeiger (`2,5×`, per Mausrad `1,8×–5,0×`), auch bei gedrehten Fotos exakt ausgerichtet.
+- **Foto drehen (90°) & dauerhaft speichern:** Mit **↻ Drehen** (Taste `R`) drehen und über **💾 Drehung speichern** verschlüsselt inkl. Vorschaubild auf PC & Handy übernehmen.
+- **Größere Polaroids im Tageseintrag:** PC `196 × 148 px` (mit dezentem Lupe-Hinweis), Handy `156 × 142 px`.
+
+---
+
+## v2.4 – 06.12.2026 · App 1.8 *(Archiviert in `Archiv/`)*
+**Neu: 52 zufällige Schreib-Impulse (Happy, Dankbarkeit, Deep & Mut)**
+
+### Schreib-Impulse (PC & Android)
+- **52 Impulse insgesamt:** Zu den bisherigen 12 Impulsen kommen **40 neue Fragen** aus vier Bereichen hinzu (*Happy & kleine Freuden*, *Dankbarkeit*, *Deep & ehrlich*, *Mut & Wachstum*) – identisch auf PC und Handy.
+- **Zufällige Reihenfolge ohne direkte Wiederholung:** Beim Öffnen, beim Tageswechsel und beim Klick auf 🎲 / ↻ wird aus einem gemischten Stapel gezogen, sodass jede Frage einmal dran kommt, bevor neu gemischt wird, und nie derselbe Impuls zweimal hintereinander erscheint.
+- **Bequemer wechseln am PC:** Auch ein direkter Klick auf den Impuls-Text wechselt jetzt zum nächsten zufälligen Vorschlag (wie bereits in der Handy-App).
+
+---
+
+## v2.3 – 05.12.2026 · App 1.7 *(Archiviert in `Archiv/`)*
 **Neu: Öffentliches Release auf GitHub und App-Updates ohne PC**
 
 ### App 1.7: Updates auch ohne PC

@@ -45,7 +45,7 @@ ADOPT_TTL_SEC = 1800
 MAX_CLOCK_SKEW = 300
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 SYNC_PATH_RE = re.compile(
-    r"^(entries/\d{4}-\d{2}-\d{2}\.enc|photos/ph_[A-Za-z0-9_]{4,60}(\.thumb)?\.enc|recurring\.enc|todos\.enc|vault\.meta\.json)$"
+    r"^(entries/\d{4}-\d{2}-\d{2}\.enc|photos/ph_[A-Za-z0-9_]{4,60}(\.thumb)?\.enc|recurring\.enc|todos\.enc|events\.enc|vault\.meta\.json)$"
 )
 READ_ONLY_PATHS = {"vault.meta.json"}
 
@@ -76,6 +76,8 @@ def _aad_for(rel: str) -> bytes | None:
         return b"recurring"
     if rel == "todos.enc":
         return b"todos"
+    if rel == "events.enc":
+        return b"events"
     return None
 
 
@@ -431,7 +433,7 @@ class SyncService:
     # ================= Manifest =================
     def _iter_sync_files(self):
         data_dir = self.vault.data_dir
-        for rel in ("vault.meta.json", "recurring.enc", "todos.enc"):
+        for rel in ("vault.meta.json", "recurring.enc", "todos.enc", "events.enc"):
             if os.path.isfile(os.path.join(data_dir, rel)):
                 yield rel
         for sub in ("entries", "photos"):
@@ -452,7 +454,7 @@ class SyncService:
                 try:
                     st = os.stat(full)
                 except OSError:
-                    continue
+                    raise
                 seen.add(rel)
                 rec = files.get(rel)
                 if rec and not rec.get("d") and rec.get("size") == st.st_size and rec.get("mtime") == st.st_mtime_ns:
@@ -703,6 +705,28 @@ class SyncService:
                     if dev is None:
                         time.sleep(0.5)
                         return self._json(401, {"error": "Nicht gekoppelt oder Signatur ungültig."})
+
+                    if method == "POST" and path == "/api/design":
+                        # Only visual preferences, never generic settings or diary content.
+                        result = {}
+                        if body and len(body) <= 512:
+                            request = json.loads(body)
+                            with svc.vault._lock:
+                                if svc.vault.is_unlocked():
+                                    s = svc.vault.get_settings()
+                                    if s.get("worldShare") and request.get("uid") == svc.vault.get_vault_uid():
+                                        cfg = request.get("worldConfig", "")
+                                        stamp = request.get("worldStamp", 0)
+                                        parts = cfg.split("|") if isinstance(cfg, str) else []
+                                        valid = (len(parts) == 6 and parts[0] in "camp town snow magic ember rain sakura orbit abendrot nacht aus".split()
+                                                 and parts[1] in "cream_pastel peach_sun sakura_dusk matcha_cabin".split()
+                                                 and parts[2] in ("light","dark","auto") and parts[3] in ("off","live","soft")
+                                                 and re.fullmatch("100|[0-9]{1,2}", parts[4])
+                                                 and parts[5] in ("auto","cream","ice","rose","ink"))
+                                        if valid and type(stamp) is int and s.get("worldStamp",0) < stamp <= time.time()*1000+300000:
+                                            s = svc.vault.update_settings(dict(scene=parts[0],theme=parts[1],worldConfig=cfg,worldStamp=stamp))
+                                        result = {k:s.get(k) for k in ("worldConfig","worldStamp")}
+                        return self._json(200, result, dev, nonce)
 
                     if method == "GET" and path == "/api/manifest":
                         man = svc.scan()

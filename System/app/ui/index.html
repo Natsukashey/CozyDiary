@@ -6,6 +6,8 @@
   <title>CozyDiary</title>
   <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="worlds.css">
 </head>
 <body data-theme="cream_pastel" data-font="normal">
 
@@ -220,7 +222,7 @@
           </div>
         </div>
 
-        <div class="topbar-right">
+        <div class="topbar-right"><button id="scene-toggle" type="button" aria-label="Landschaft wechseln" title="Abendrot oder blaue Stunde">☾</button>
           <div class="quick-search">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="topbar-search-input" placeholder="Suche in Einträgen..." />
@@ -254,18 +256,23 @@
             </div>
 
             <div class="mood-bar-card">
-              <div class="mood-label-col">
-                <div class="mood-title">Stimmung</div>
-                <div class="mood-sub">Wie war dein Tag?</div>
+              <div class="mood-bar-top">
+                <div class="mood-label-col">
+                  <div class="mood-title">Stimmung</div>
+                  <div class="mood-sub">Wie war dein Tag?</div>
+                </div>
+                <div id="mood-selector" class="mood-selector"></div>
               </div>
-              <div id="mood-selector" class="mood-selector"></div>
+              <div id="mood-more-drawer" class="mood-more-drawer hidden"></div>
             </div>
 
+            <div id="events-banner" class="events-banner hidden"></div>
+            <div id="upcoming-events" class="upcoming-events hidden"></div>
             <div id="memory-card" class="memory-card hidden"></div>
 
             <div id="prompt-bar" class="prompt-bar">
               <span class="prompt-tag">💭 Impuls</span>
-              <span id="prompt-text" class="prompt-text">Was hat dich heute kurz zum Lächeln gebracht?</span>
+              <span id="prompt-text" class="prompt-text" title="Klicken für einen anderen Impuls" style="cursor:pointer;">Was hat dich heute kurz zum Lächeln gebracht?</span>
               <button id="btn-next-prompt" class="prompt-btn" title="Anderen Impuls zeigen">🎲</button>
               <button id="btn-use-prompt" class="prompt-btn" title="In den Eintrag übernehmen">Einfügen</button>
             </div>
@@ -278,15 +285,151 @@
                   <button class="fmt-btn" data-fmt="list" title="Aufzählung">• Liste</button>
                   <button class="fmt-btn" data-fmt="quote" title="Zitat">„“ Zitat</button>
                   <button class="fmt-btn" data-fmt="heading" title="Überschrift (## Text)">H</button>
-                  <button class="fmt-btn" id="btn-add-photo" title="Verschlüsseltes Polaroid-Foto anhängen">📷 Foto</button>
+                  <button class="fmt-btn" id="btn-add-photo" title="Verschlüsseltes Foto oder animiertes GIF anhängen">📷 Foto / GIF</button>
+                  <button class="fmt-btn" id="btn-toggle-scrapbook" title="Tagesseite mit Hintergrund & Stickern gestalten">🎨 Scrapbook <span id="sb-btn-count" class="sb-btn-count hidden">0</span></button>
                 </div>
                 <div id="word-counter" class="word-counter">0 Wörter</div>
               </div>
 
-              <input type="text" id="entry-title" class="entry-title-input" placeholder="Mein Tag heute..." maxlength="120" />
-              <div class="spell-wrap">
-                <div id="spell-backdrop" class="spell-backdrop fmt-layer entry-body-metrics" aria-hidden="true"></div>
-                <textarea id="entry-body" class="entry-body-input entry-body-metrics" spellcheck="false" placeholder="Liebes Tagebuch... schreib einfach drauflos – alles wird automatisch und verschlüsselt gespeichert."></textarea>
+              <!-- Option A: Kompakte Scrapbook-Werkzeugleiste direkt über der Schreibseite -->
+              <div id="scrapbook-box" class="sb-dock hidden">
+                <div class="sb-head">
+                  <div class="sb-head-title">
+                    <span>🎨 Seite gestalten</span>
+                    <span id="sb-count-pill" class="sb-pill">Leer</span>
+                    <button type="button" id="btn-sb-gif-pause" class="sb-tab hidden" title="GIF-Animationen pausieren oder abspielen">⏸ GIFs</button>
+                  </div>
+                  <div class="sb-head-tabs">
+                    <button type="button" class="sb-tab active" data-sb-tab="stickers">✨ Sticker</button>
+                    <button type="button" class="sb-tab" data-sb-tab="photos">📷 Fotos</button>
+                    <button type="button" class="sb-tab" data-sb-tab="notes">📝 Notiz</button>
+                    <button type="button" class="sb-tab" data-sb-tab="draw">✏️ Malen</button>
+                    <button type="button" class="sb-tab" data-sb-tab="page">🎨 Seite</button>
+                    <button type="button" id="btn-sb-collapse" class="sb-done-btn" title="Zurück zum Schreiben">✍️ Fertig</button>
+                  </div>
+                </div>
+
+                <div id="sb-sel-bar" class="sb-sel-bar hidden">
+                  <span id="sb-sel-lbl" class="sb-sel-lbl">Element:</span>
+                  <button type="button" id="btn-sb-smaller" class="sb-tool-btn" title="Kleiner">−</button>
+                  <button type="button" id="btn-sb-bigger" class="sb-tool-btn" title="Größer">+</button>
+                  <button type="button" id="btn-sb-rot-l" class="sb-tool-btn" title="Nach links drehen">↺</button>
+                  <button type="button" id="btn-sb-rot-r" class="sb-tool-btn" title="Nach rechts drehen">↻</button>
+                  <button type="button" id="btn-sb-up" class="sb-tool-btn" title="Eine Ebene nach vorn">⬆</button>
+                  <button type="button" id="btn-sb-down" class="sb-tool-btn" title="Eine Ebene nach hinten">⬇</button>
+                  <button type="button" id="btn-sb-dup" class="sb-tool-btn" title="Duplizieren">⧉</button>
+                  <button type="button" id="btn-sb-layer" class="sb-tool-btn sb-layer-btn" title="Vor oder hinter dem Text anzeigen">Vor Text</button>
+                  <span id="sb-photo-tools" class="sb-extra-tools hidden">
+                    <button type="button" class="sb-tool-btn" data-sb-frame="polaroid" title="Polaroid-Rahmen">Polaroid</button>
+                    <button type="button" class="sb-tool-btn" data-sb-frame="soft" title="Weich abgerundet">Weich</button>
+                    <button type="button" class="sb-tool-btn" data-sb-frame="tape" title="Klebeband-Look">Tape</button>
+                    <button type="button" class="sb-tool-btn" data-sb-frame="plain" title="Ohne Rahmen">Pur</button>
+                    <button type="button" id="btn-sb-photo-view" class="sb-tool-btn" title="Foto im Vollbild öffnen">🔍</button>
+                  </span>
+                  <span id="sb-note-tools" class="sb-extra-tools hidden">
+                    <input type="text" id="sb-note-edit-inp" class="sb-note-edit-inp" maxlength="180" placeholder="Notiz-Text…" />
+                    <button type="button" class="sb-ndot sb-nc-butter" data-sb-ncol="butter" title="Gelb"></button>
+                    <button type="button" class="sb-ndot sb-nc-blush" data-sb-ncol="blush" title="Rosa"></button>
+                    <button type="button" class="sb-ndot sb-nc-sage" data-sb-ncol="sage" title="Salbei"></button>
+                    <button type="button" class="sb-ndot sb-nc-lavender" data-sb-ncol="lavender" title="Lavendel"></button>
+                    <button type="button" class="sb-ndot sb-nc-sky" data-sb-ncol="sky" title="Himmel"></button>
+                    <button type="button" class="sb-ndot sb-nc-cream" data-sb-ncol="cream" title="Creme"></button>
+                    <button type="button" class="sb-tool-btn" data-sb-npin="pin" title="Pinnadel">📌</button>
+                    <button type="button" class="sb-tool-btn" data-sb-npin="tape" title="Klebestreifen">🩹</button>
+                    <button type="button" class="sb-tool-btn" data-sb-npin="none" title="Ohne">Pur</button>
+                  </span>
+                  <button type="button" id="btn-sb-del" class="sb-tool-btn sb-tool-danger" title="Entfernen (Entf)">🗑</button>
+                </div>
+
+                <div class="sb-dock-body">
+                  <div id="sb-pane-stickers" class="sb-pane">
+                    <div id="sb-cat-row" class="sb-cat-row"></div>
+                    <div id="sb-sticker-grid" class="sb-sticker-grid sb-sticker-strip"></div>
+                  </div>
+                  <div id="sb-pane-photos" class="sb-pane hidden">
+                    <div class="sb-inline-row">
+                      <div id="sb-photo-picker" class="sb-photo-picker sb-photo-strip-pick"></div>
+                      <button type="button" id="btn-sb-upload-photo" class="btn-soft btn-sm">📷 Foto / GIF hochladen</button>
+                    </div>
+                  </div>
+                  <div id="sb-pane-notes" class="sb-pane hidden">
+                    <div class="sb-note-dock">
+                      <textarea id="sb-note-new-text" class="sb-note-ta" rows="2" maxlength="180" placeholder="Klebezettel-Text (z. B. Gedanke, Datum oder Zitat) …"></textarea>
+                      <div class="sb-note-dock-opts">
+                        <div id="sb-note-new-colors" class="sb-note-color-row">
+                          <button type="button" class="sb-ndot sb-nc-butter active" data-sb-newcol="butter" title="Gelb"></button>
+                          <button type="button" class="sb-ndot sb-nc-blush" data-sb-newcol="blush" title="Rosa"></button>
+                          <button type="button" class="sb-ndot sb-nc-sage" data-sb-newcol="sage" title="Salbei"></button>
+                          <button type="button" class="sb-ndot sb-nc-lavender" data-sb-newcol="lavender" title="Lavendel"></button>
+                          <button type="button" class="sb-ndot sb-nc-sky" data-sb-newcol="sky" title="Himmel"></button>
+                          <button type="button" class="sb-ndot sb-nc-cream" data-sb-newcol="cream" title="Creme"></button>
+                        </div>
+                        <div id="sb-note-new-pins" class="sb-pin-row">
+                          <button type="button" class="sb-pat-btn active" data-sb-newpin="pin">📌 Pinnadel</button>
+                          <button type="button" class="sb-pat-btn" data-sb-newpin="tape">🩹 Klebestreifen</button>
+                          <button type="button" class="sb-pat-btn" data-sb-newpin="none">Pur</button>
+                        </div>
+                        <button type="button" id="btn-sb-add-note" class="btn-primary btn-sm">📝 Auf Seite kleben</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="sb-pane-draw" class="sb-pane hidden">
+                    <div class="sb-draw-dock">
+                      <div class="sb-draw-group">
+                        <button type="button" class="sb-pat-btn active" data-sb-dtool="pen">✏️ Stift</button>
+                        <button type="button" class="sb-pat-btn" data-sb-dtool="marker">🖍 Marker</button>
+                        <button type="button" class="sb-pat-btn" data-sb-dtool="eraser">🧽 Radierer</button>
+                      </div>
+                      <div class="sb-draw-group">
+                        <div id="sb-draw-colors" class="sb-draw-colors sb-draw-colors-inline"></div>
+                        <input type="color" id="sb-draw-custom-color" class="sb-color-mini" value="#4a3a33" title="Eigene Farbe" />
+                      </div>
+                      <div class="sb-draw-group">
+                        <button type="button" class="sb-pat-btn" data-sb-dwidth="0.7">Fein</button>
+                        <button type="button" class="sb-pat-btn active" data-sb-dwidth="1.3">Normal</button>
+                        <button type="button" class="sb-pat-btn" data-sb-dwidth="2.4">Dick</button>
+                        <button type="button" class="sb-pat-btn" data-sb-dwidth="4.0">Sehr dick</button>
+                        <span class="sb-dock-sep"></span>
+                        <button type="button" class="sb-pat-btn active" data-sb-dlayer="over" title="Über der Schrift zeichnen">Über Text</button>
+                        <button type="button" class="sb-pat-btn" data-sb-dlayer="under" title="Hinter der Schrift markieren">Hinter Text</button>
+                        <span class="sb-dock-sep"></span>
+                        <button type="button" id="btn-sb-undo" class="btn-soft btn-sm" title="Rückgängig">↶</button>
+                        <button type="button" id="btn-sb-redo" class="btn-soft btn-sm" title="Wiederherstellen">↷</button>
+                        <button type="button" id="btn-sb-clear-draw" class="btn-soft btn-sm" title="Alle Striche löschen">🧹</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="sb-pane-page" class="sb-pane hidden">
+                    <div class="sb-page-dock">
+                      <div class="sb-draw-group">
+                        <span class="sb-mini-lbl">Farbe:</span>
+                        <div id="sb-bg-grid" class="sb-bg-grid sb-bg-inline"></div>
+                        <input type="color" id="sb-color-picker" class="sb-color-mini" value="#f7e8dc" title="Eigene Hintergrundfarbe" />
+                      </div>
+                      <div class="sb-draw-group">
+                        <span class="sb-mini-lbl">Papier:</span>
+                        <div id="sb-pat-row" class="sb-pat-row sb-pat-inline"></div>
+                        <button type="button" id="btn-sb-clear" class="btn-soft btn-sm" style="margin-left:auto">🧹 Seite zurücksetzen</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Integrierte Tagebuch- & Scrapbook-Schreibseite -->
+              <div id="sb-page" class="sb-page sb-sheet sb-bg-default sb-pat-none">
+                <svg id="sb-draw-under-svg" class="sb-draw-svg sb-draw-under" viewBox="0 0 560 420" preserveAspectRatio="none"></svg>
+                <div id="sb-layer-under" class="sb-layer sb-layer-under"></div>
+                <div class="sb-text-content">
+                  <input type="text" id="entry-title" class="entry-title-input" placeholder="Mein Tag heute..." maxlength="120" />
+                  <div class="spell-wrap">
+                    <div id="spell-backdrop" class="spell-backdrop fmt-layer entry-body-metrics" aria-hidden="true"></div>
+                    <textarea id="entry-body" class="entry-body-input entry-body-metrics" spellcheck="false" placeholder="Liebes Tagebuch... schreib einfach drauflos – alles wird automatisch und verschlüsselt gespeichert."></textarea>
+                  </div>
+                </div>
+                <div id="sb-layer-over" class="sb-layer sb-layer-over"></div>
+                <svg id="sb-draw-over-svg" class="sb-draw-svg sb-draw-over" viewBox="0 0 560 420" preserveAspectRatio="none"></svg>
+                <div id="sb-draw-hit" class="sb-draw-hit hidden"></div>
               </div>
               <div id="spell-menu" class="spell-menu hidden"></div>
 
@@ -361,6 +504,38 @@
             <span>Montag</span><span>Dienstag</span><span>Mittwoch</span><span>Donnerstag</span><span>Freitag</span><span>Samstag</span><span>Sonntag</span>
           </div>
           <div id="full-cal-grid" class="full-cal-grid"></div>
+        </div>
+
+        <div class="panel-card events-panel">
+          <div class="events-panel-head">
+            <div>
+              <h2>🎉 Jährliche Ereignisse &amp; Termine</h2>
+              <p class="muted-small">Geburtstage, Jahrestage, Urlaube oder importierte Kalender-Termine – komplett verschlüsselt.</p>
+            </div>
+            <button type="button" id="btn-import-ics" class="btn-soft btn-sm">📥 .ics-Kalender importieren</button>
+          </div>
+
+          <form id="event-form" class="event-form">
+            <input type="text" id="ev-title" maxlength="140" placeholder="Titel (z. B. Mamas Geburtstag, Sommerurlaub …)" required />
+            <input type="date" id="ev-date" required title="Datum" />
+            <input type="date" id="ev-end-date" title="Optional: Enddatum (z. B. Urlaub)" />
+            <select id="ev-cat" title="Kategorie">
+              <option value="birthday">🎂 Geburtstag</option>
+              <option value="anniversary">❤️ Jahrestag</option>
+              <option value="holiday">🌴 Urlaub / Feiertag</option>
+              <option value="milestone">⭐ Meilenstein</option>
+              <option value="event">📅 Termin</option>
+            </select>
+            <input type="number" id="ev-start-year" min="1900" max="2150" placeholder="Jahr (opt.)" title="Optionales Geburts- oder Startjahr für automatische Alters-/Jahresanzeige" />
+            <label class="ev-yearly-chk">
+              <input type="checkbox" id="ev-yearly" checked />
+              <span>Jedes Jahr anmerken</span>
+            </label>
+            <button type="submit" class="btn-primary btn-sm">+ Speichern</button>
+          </form>
+
+          <div id="events-upcoming-box" class="events-upcoming-box hidden"></div>
+          <div id="events-list" class="events-list"></div>
         </div>
       </main>
 
@@ -481,8 +656,12 @@
               <option value="gluecklich">🙂 Glücklich</option>
               <option value="ruhig">😌 Ruhig</option>
               <option value="nachdenklich">🤔 Nachdenklich</option>
+              <option value="dankbar">🥰 Dankbar</option>
+              <option value="begeistert">🤩 Begeistert</option>
               <option value="muede">😴 Müde</option>
+              <option value="gestresst">😣 Gestresst</option>
               <option value="traurig">😔 Traurig</option>
+              <option value="wuetend">😠 Wütend</option>
             </select>
             <label class="chip-toggle"><input type="checkbox" id="search-fav-only" /><span>★ Favoriten</span></label>
             <label class="chip-toggle"><input type="checkbox" id="search-photo-only" /><span>📷 Mit Foto</span></label>
@@ -501,10 +680,18 @@
         </div>
 
         <div class="settings-grid">
+          <div class="panel-card update-row">
+            <strong>Updates · v5.0</strong>
+            <label><input id="check-github" type="checkbox"> Nach dem Entsperren auf GitHub prüfen</label>
+            <button type="button" class="btn-soft" id="check-now" title="Nur die Versionsinformationen werden abgerufen.">Jetzt prüfen</button>
+            <span id="release-state" role="status"></span>
+          </div>
           <div class="panel-card">
             <h3>🎨 Design & Themes</h3>
             <div class="theme-picker-grid" id="theme-picker-grid">
-              <button class="theme-tile" data-theme-pick="cream_pastel">
+              <button class="theme-tile" data-land="abendrot"><div class="theme-swatch"><span style="background:#392633"></span><span style="background:#f2a59b"></span><span style="background:#ffcf98"></span></div><strong>Abendrot</strong><small>Berge im Abendlicht</small></button>
+            <button class="theme-tile" data-land="nacht"><div class="theme-swatch"><span style="background:#191c39"></span><span style="background:#7777b7"></span><span style="background:#c3ceff"></span></div><strong>Nacht</strong><small>Blaue Stunde</small></button>
+            <button class="theme-tile" data-theme-pick="cream_pastel">
                 <div class="theme-swatch swatch-cream"><span></span><span></span><span></span></div>
                 <strong>Creme-Pastell</strong>
                 <small>Hell & sanft</small>
@@ -516,8 +703,8 @@
               </button>
               <button class="theme-tile" data-theme-pick="sakura_dusk">
                 <div class="theme-swatch swatch-sakura"><span></span><span></span><span></span></div>
-                <strong>Sakura Dusk</strong>
-                <small>Cozy Dark-Mode</small>
+                <strong>Klassisch</strong>
+                <small>Sakura Dusk · ohne Landschaft</small>
               </button>
               <button class="theme-tile" data-theme-pick="matcha_cabin">
                 <div class="theme-swatch swatch-matcha"><span></span><span></span><span></span></div>
@@ -732,15 +919,39 @@
     </div>
   </div>
 
-  <div id="photo-modal" class="modal-backdrop hidden">
-    <div class="modal-card photo-modal-card">
-      <button id="btn-close-photo-modal" class="modal-close">✕</button>
-      <img id="modal-photo-img" src="" alt="Foto" />
-      <div class="modal-photo-foot">
-        <input type="text" id="modal-photo-caption" placeholder="Kleine Bildunterschrift..." maxlength="120" />
-        <button id="btn-save-photo-caption" class="btn-soft btn-sm">Speichern</button>
-        <button id="btn-delete-photo" class="btn-danger btn-sm">Löschen</button>
+  <div id="photo-modal" class="photo-lightbox hidden" role="dialog" aria-modal="true" aria-label="Foto-Ansicht">
+    <div class="plb-top">
+      <div class="plb-left">
+        <span id="plb-counter" class="plb-pill">1 / 1</span>
       </div>
+      <div class="plb-tools">
+        <button type="button" id="btn-plb-zoom-out" class="plb-btn" title="Herauszoomen (-)">−</button>
+        <button type="button" id="btn-plb-zoom-reset" class="plb-btn plb-zoom-lbl" title="Auf Bildschirm einpassen (0)">100%</button>
+        <button type="button" id="btn-plb-zoom-in" class="plb-btn" title="Hineinzoomen (+)">+</button>
+        <span class="plb-sep"></span>
+        <button type="button" id="btn-plb-loupe" class="plb-btn" title="Detail-Lupe unter dem Mauszeiger (L · Mausrad ändert Vergrößerung)">🔍 Lupe</button>
+        <button type="button" id="btn-plb-rotate" class="plb-btn" title="Um 90° drehen (R)">↻ Drehen</button>
+        <button type="button" id="btn-plb-save-rot" class="plb-btn plb-btn-accent hidden" title="Gedrehtes Foto dauerhaft speichern">💾 Drehung speichern</button>
+      </div>
+      <div class="plb-right">
+        <button type="button" id="btn-close-photo-modal" class="plb-btn plb-close" title="Schließen (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="plb-stage" class="plb-stage">
+      <button type="button" id="btn-plb-prev" class="plb-nav plb-prev" title="Vorheriges Foto (←)">‹</button>
+      <div id="plb-viewport" class="plb-viewport">
+        <img id="modal-photo-img" class="plb-img" src="" alt="Foto" draggable="false" />
+      </div>
+      <button type="button" id="btn-plb-next" class="plb-nav plb-next" title="Nächstes Foto (→)">›</button>
+      <div id="plb-loupe" class="plb-loupe hidden" aria-hidden="true">
+        <canvas id="plb-loupe-canvas" width="210" height="210"></canvas>
+        <span id="plb-loupe-badge" class="plb-loupe-badge">2.5×</span>
+      </div>
+    </div>
+    <div class="plb-foot">
+      <input type="text" id="modal-photo-caption" placeholder="Kleine Bildunterschrift..." maxlength="120" />
+      <button type="button" id="btn-save-photo-caption" class="btn-soft btn-sm">Speichern</button>
+      <button type="button" id="btn-delete-photo" class="btn-danger btn-sm">Löschen</button>
     </div>
   </div>
 
@@ -798,6 +1009,11 @@
 
   <div id="toast-box" class="toast-box"></div>
 
+  <script src="editor.js"></script>
+  <script src="worlds.js"></script>
   <script src="/app.js"></script>
+<div class="update-offer" id="release-offer" role="dialog" aria-modal="true" aria-labelledby="release-title" hidden>
+<h3 id="release-title">Ein neues CozyDiary ist da</h3><p id="release-info"></p>
+<button id="release-get">Windows-Release auf GitHub öffnen</button><button id="release-later">Morgen erinnern</button><button id="release-skip">Diese Version überspringen</button></div>
 </body>
 </html>

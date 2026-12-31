@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Abgleich im Hintergrund soll nach einem Neustart des Handys weiterlaufen -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Nur lesend und nur auf Wunsch beim Kalender-Import -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application
         android:label="CozyDiary"

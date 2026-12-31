@@ -6,6 +6,18 @@ Alles bleibt auf deinen eigenen Geräten. Es gibt keinen Server, keine Cloud und
 <!-- Screenshots: Bilder in einen Ordner "docs" legen und hier einbinden, z. B.
 ![PC](docs/pc.png) ![Handy](docs/handy.png) -->
 
+## Neu in v5.0
+
+- Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
+- Regen, Waldwind und Kaminfeuer sind optional und bleiben auf dem jeweiligen Gerät.
+- Für gemeinsamen Stil auf PC und Android die Designfreigabe auf beiden Geräten aktivieren und beide entsperren. Die letzte Änderung zählt, einschließlich Aktivierung. Uhren möglichst automatisch einstellen. Der Tagebuchabgleich bleibt unabhängig.
+- Abendrot und Nacht mit Berglandschaft. Die klassischen Designs bleiben in den Einstellungen verfügbar.
+- Neue Seiten zeigen Text und Scrapbook am PC nebeneinander und am Handy untereinander. Die Gestaltung skaliert als Ganzes. Bereits dekorierte Seiten behalten das bisherige Layout mit ihren Positionen und Absatzankern.
+- „Ansicht“ am PC und „Aa“ auf Android öffnen weitere Schreibwerkzeuge und den Zoom.
+- Bitte beide Geräte auf v5.0 aktualisieren. Die APK über die bisherige Installation installieren. Vorhandene Kopplung behalten. Für den automatischen Abgleich müssen beide Geräte im selben lokalen Netz sein und der PC muss erreichbar sein. Android prüft im Vordergrund regelmäßig, im Hintergrund kann sich der Abgleich verzögern.
+- Android sichert vorhandene Daten lokal vor dem ersten Abgleich oder Speichern. Eine unvollständige Dateiliste gilt nicht als Löschauftrag.
+- GitHub-Updates werden zur Bestätigung angeboten. Unter Windows die Online-Prüfung in den Einstellungen aktivieren und das Paket manuell installieren. Android bietet die APK nach Freigabe zur Installation an.
+
 ## ✨ Funktionen
 
 - **Tageseinträge** mit Stimmung, Highlight, Tags, Fotos und Favoriten

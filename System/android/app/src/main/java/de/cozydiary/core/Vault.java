@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -49,6 +50,46 @@ public class Vault {
         "Was möchtest du morgen bewusst anders oder entspannter angehen?",
         "Welcher Duft, welches Geräusch oder welches Licht ist dir heute aufgefallen?",
         "Was hat dich heute überrascht?",
+        "Worüber musstest du heute wirklich lachen oder schmunzeln?",
+        "Welcher Song, welches Video oder welches Gespräch hat deine Laune heute gehoben?",
+        "Was hat sich heute einfach leicht und unbeschwert angefühlt?",
+        "Wenn du einen Moment von heute noch einmal erleben könntest – welcher wäre es?",
+        "Was war heute dein gemütlichster Augenblick?",
+        "Welches kleine Detail hat deinen Tag heute ein Stück schöner gemacht?",
+        "Was hat dir heute besonders gut geschmeckt oder gutgetan?",
+        "Wobei hast du heute kurz die Zeit vergessen?",
+        "Was würdest du deinem Ich von vor einem Jahr gerne über heute erzählen?",
+        "Welche drei Wörter beschreiben das Beste an deinem heutigen Tag?",
+        "Welche Person hat deinen Tag heute – vielleicht sogar unbewusst – besser gemacht?",
+        "Welche Selbstverständlichkeit im Alltag verdient heute mal bewusst Wertschätzung?",
+        "Was hat heute einfach funktioniert, ohne dass du dir Sorgen machen musstest?",
+        "Für welche Eigenschaft an dir selbst bist du heute dankbar?",
+        "Welcher kleine Komfort (warmes Bett, Kaffee, Ruhe …) hat dir heute besonders gutgetan?",
+        "Wem würdest du heute gerne einfach mal „Danke“ sagen – und wofür?",
+        "Welche Erfahrung aus der Vergangenheit hilft dir heute noch weiter?",
+        "Was in deinem Leben fühlt sich gerade richtig und gut an?",
+        "Welches unerwartete Glück oder kleine Entgegenkommen hattest du heute?",
+        "Wofür wird dein zukünftiges Ich dir heute dankbar sein?",
+        "Welches Gefühl war heute am stärksten – und woher kam es?",
+        "Was beschäftigt dich gerade im Hinterkopf, das du noch nicht ausgesprochen hast?",
+        "Wann hast du dich heute wirklich wie du selbst gefühlt?",
+        "Was brauchst du gerade eigentlich am meisten (Ruhe, Nähe, Klarheit, Abwechslung)?",
+        "Worüber machst du dir gerade Gedanken, das in einem Jahr wahrscheinlich egal ist?",
+        "Gab es heute einen Moment, in dem du dich selbst zurückgehalten hast? Warum?",
+        "Was möchtest du aus dieser Woche unbedingt loslassen?",
+        "Welche Frage an dich selbst stellst du dir in letzter Zeit immer wieder?",
+        "Was hat dich heute mehr berührt, als du erwartet hättest?",
+        "Wenn heute niemand urteilen würde – was würdest du gerade am liebsten tun oder sagen?",
+        "Was war heute unangenehm oder schwer – und du hast es trotzdem gemacht?",
+        "Welcher kleine Schritt bringt dich gerade näher an etwas, das dir wichtig ist?",
+        "Worauf darfst du heute heimlich ein bisschen stolz sein?",
+        "Wo hast du heute eine klare Grenze gesetzt oder gut auf dich geachtet?",
+        "Was würdest du diese Woche anpacken, wenn du ein Stück mutiger wärst?",
+        "Was hast du heute gelernt – über die Welt oder über dich selbst?",
+        "Welchen Fehler oder Rückschlag kannst du heute mit etwas mehr Nachsicht betrachten?",
+        "Wovor drückst du dich gerade noch – und was wäre der allerkleinste erste Schritt?",
+        "Was hast du vor einiger Zeit noch als schwer empfunden, das dir heute leichter fällt?",
+        "Welchen freundlichen Satz würdest du einem guten Freund in deiner heutigen Lage sagen?",
     };
 
     public final File dataDir;
@@ -60,6 +101,7 @@ public class Vault {
     private final Map<String, Map<String, Object>> cache = new LinkedHashMap<>();
     private List<Object> recurring = new ArrayList<>();
     private List<Object> tasks = new ArrayList<>();
+    private List<Object> events = new ArrayList<>();
     /** Zuletzt an die Oberfläche gegebene Stände je Tag (etag -> Kopie) für den 3-Wege-Merge. */
     private final Map<String, LinkedHashMap<String, Map<String, Object>>> bases = new LinkedHashMap<>();
 
@@ -178,10 +220,12 @@ public class Vault {
             key = mk;
             atomicWrite(new File(dataDir, "recurring.enc"), enc(new ArrayList<>(), "recurring"));
             atomicWrite(new File(dataDir, "todos.enc"), enc(new ArrayList<>(), "todos"));
+            atomicWrite(new File(dataDir, "events.enc"), enc(new ArrayList<>(), "events"));
             writeMeta(meta); // zuletzt: erst danach gilt das Tagebuch als eingerichtet
             cache.clear();
             recurring = new ArrayList<>();
             tasks = new ArrayList<>();
+            events = new ArrayList<>();
             index.clear();
         }
         return rec;
@@ -289,9 +333,35 @@ public class Vault {
         return n;
     }
 
+    public synchronized void snapshotBeforeV4() throws IOException {
+        if(!hasMeta())return;
+        String id=vaultUid().replaceAll("[^a-zA-Z0-9_-]","");
+        File target=new File(dataDir.getParentFile(),"before-v4-"+id+".cozybackup");
+        if(target.isFile())return;
+        File tmp=File.createTempFile("v4-preserve-",".tmp",target.getParentFile());
+        try {
+            int count=exportBackup(new java.io.FileOutputStream(tmp));
+            try(java.util.zip.ZipFile z=new java.util.zip.ZipFile(tmp)){
+                if(z.size()!=count || z.getEntry("vault.meta.json")==null)throw new IOException("Sicherung unvollständig");
+                for(File file:backupFiles()){
+                    String name=dataDir.toPath().relativize(file.toPath()).toString().replace(File.separatorChar,'/');
+                    java.util.zip.ZipEntry item=z.getEntry(name);
+                    if(item==null||item.getSize()!=file.length())throw new IOException("Sicherung unvollständig");
+                    java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+                    byte[] buf=new byte[32768];
+                    try(java.io.InputStream in=z.getInputStream(item)){
+                        int n;while((n=in.read(buf))!=-1)crc.update(buf,0,n);
+                    }
+                    if(crc.getValue()!=item.getCrc())throw new IOException("Sicherung beschädigt");
+                }
+            }
+            Files.move(tmp.toPath(),target.toPath());
+        } finally {tmp.delete();}
+    }
+
     private List<File> backupFiles() {
         List<File> out = new ArrayList<>();
-        for (String name : new String[]{"vault.meta.json", "recurring.enc", "todos.enc", "settings.enc", "index.enc"}) {
+        for (String name : new String[]{"vault.meta.json", "recurring.enc", "todos.enc", "events.enc", "settings.enc", "index.enc"}) {
             File f = new File(dataDir, name);
             if (f.isFile()) out.add(f);
         }
@@ -308,7 +378,10 @@ public class Vault {
      * Ersetzt das Tagebuch auf dem Handy durch ein Backup. Vorher wird der bisherige Stand als
      * Sicherung in safetyFile abgelegt (falls vorhanden). Danach ist der Tresor gesperrt.
      */
+    public volatile boolean lastImportHadSlimRefs = false;
+
     public synchronized int importBackup(java.io.InputStream in, File safetyFile) throws IOException {
+        lastImportHadSlimRefs = false;
         File parent = dataDir.getParentFile();
         File stage = new File(parent, "restore_tmp");
         deleteTree(stage);
@@ -320,6 +393,7 @@ public class Vault {
             while ((e = zip.getNextEntry()) != null) {
                 String name = e.getName().replace('\\', '/');
                 if (e.isDirectory()) continue;
+                if ("media_refs.json".equals(name)) { lastImportHadSlimRefs = true; continue; }
                 if (name.startsWith("/") || name.contains("..")
                     || !name.matches("^(vault\\.meta\\.json|[a-z]+\\.enc|entries/\\d{4}-\\d{2}-\\d{2}\\.enc|photos/ph_[A-Za-z0-9_]{4,60}(\\.thumb)?\\.enc)$")) {
                     continue; // nur bekannte Tagebuch-Dateien übernehmen
@@ -379,6 +453,7 @@ public class Vault {
         cache.clear();
         loadRecurring();
         loadTasks();
+        loadEvents();
         rebuildIndex();
     }
 
@@ -417,6 +492,7 @@ public class Vault {
         bases.clear();
         recurring = new ArrayList<>();
         tasks = new ArrayList<>();
+        events = new ArrayList<>();
     }
 
     private void registerBase(String date, Map<String, Object> e, String token) {
@@ -459,6 +535,162 @@ public class Vault {
     }
 
     // ================= Einträge =================
+    public static Map<String, Object> defaultScrapbook() {
+        Map<String, Object> sb = new LinkedHashMap<>();
+        sb.put("bg", "default");
+        sb.put("color", "");
+        sb.put("pattern", "none");
+        sb.put("draw_layer", "over");
+        sb.put("items", new ArrayList<>());
+        sb.put("strokes", new ArrayList<>());
+        return sb;
+    }
+
+    public static boolean hasScrapbook(Map<String, Object> e) {
+        Map<String, Object> sb = Json.map(e == null ? null : e.get("scrapbook"));
+        if (sb == null) return false;
+        String bg = Json.str(sb, "bg").trim();
+        String pat = Json.str(sb, "pattern").trim();
+        String col = Json.str(sb, "color").trim();
+        return !Json.list(sb, "items").isEmpty() || !Json.list(sb, "strokes").isEmpty()
+            || (!bg.isEmpty() && !bg.equals("default"))
+            || (!pat.isEmpty() && !pat.equals("none")) || !col.isEmpty();
+    }
+
+    private static double numVal(Object v, double def) {
+        if (v instanceof Number) return ((Number) v).doubleValue();
+        try { return Double.parseDouble(String.valueOf(v)); } catch (Exception ex) { return def; }
+    }
+
+    public static Map<String, Object> sanitizeScrapbook(Object rawObj) {
+        Map<String, Object> raw = Json.map(rawObj);
+        if (raw == null) return defaultScrapbook();
+        List<String> allowedBg = Arrays.asList("default", "cream", "blush", "sage", "lavender", "sky",
+            "peach", "butter", "sunset", "aurora", "night", "forest", "custom");
+        List<String> allowedPat = Arrays.asList("none", "dots", "lined", "grid", "stars");
+        List<String> allowedFrames = Arrays.asList("polaroid", "soft", "tape", "plain");
+        List<String> allowedNoteColors = Arrays.asList("butter", "blush", "sage", "lavender", "sky", "cream");
+        List<String> allowedPins = Arrays.asList("pin", "tape", "none");
+        String bg = Json.str(raw, "bg").trim();
+        if (!allowedBg.contains(bg)) bg = "default";
+        String pat = Json.str(raw, "pattern").trim();
+        if (!allowedPat.contains(pat)) pat = "none";
+        String col = Json.str(raw, "color").trim();
+        if (!col.matches("^#[0-9a-fA-F]{6}$")) col = "";
+        String drawLayer = Json.str(raw, "draw_layer").trim();
+        if (!drawLayer.equals("under")) drawLayer = "over";
+
+        List<Object> clean = new ArrayList<>();
+        List<String> seen = new ArrayList<>();
+        for (Object x : Json.list(raw, "items")) {
+            if (clean.size() >= 120) break;
+            Map<String, Object> it = Json.map(x);
+            if (it == null) continue;
+            String iid = Json.str(it, "id").replaceAll("[^A-Za-z0-9_-]", "");
+            if (iid.length() > 40) iid = iid.substring(0, 40);
+            if (iid.isEmpty() || seen.contains(iid)) continue;
+            String type = Json.str(it, "type").trim();
+            if (type.isEmpty()) type = "sticker";
+            if (!type.equals("sticker") && !type.equals("photo") && !type.equals("note")) continue;
+            String ilayer = Json.str(it, "layer").trim();
+            if (!ilayer.equals("under")) ilayer = "over";
+            double xPos = Math.round(Math.max(2.0, Math.min(98.0, numVal(it.get("x"), 50.0))) * 100.0) / 100.0;
+            double yPos = Math.round(Math.max(1.0, Math.min(2000.0, numVal(it.get("y"), 35.0))) * 100.0) / 100.0;
+            double rotRaw = ((numVal(it.get("rot"), 0.0) + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+            double rot = Math.round(rotRaw * 10.0) / 10.0;
+            long z = Math.max(1L, Math.min(999L, Json.lng(it, "z", clean.size() + 1L)));
+
+            if (type.equals("sticker")) {
+                String sticker = Json.str(it, "sticker").trim();
+                if (sticker.length() > 48) sticker = sticker.substring(0, 48);
+                if (sticker.isEmpty()) continue;
+                double size = Math.round(Math.max(5.0, Math.min(48.0, numVal(it.get("size"), 14.0))) * 100.0) / 100.0;
+                seen.add(iid);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", iid); m.put("type", "sticker"); m.put("sticker", sticker); m.put("layer", ilayer);
+                m.put("x", xPos); m.put("y", yPos); m.put("size", size); m.put("rot", rot); m.put("z", z);
+                if(it.get("anchor") instanceof Number){
+                    m.put("anchor",Math.max(0L,Math.min(10000000L,Json.lng(it,"anchor",0L))));
+                    m.put("offset",Math.max(-20000,Math.min(20000,numVal(it.get("offset"),0))));
+                }
+                clean.add(m);
+            } else if (type.equals("photo")) {
+                String pid = Json.str(it, "photo_id").trim();
+                if (!PHOTO_ID.matcher(pid).matches()) continue;
+                String frame = Json.str(it, "frame").trim();
+                if (!allowedFrames.contains(frame)) frame = "polaroid";
+                double size = Math.round(Math.max(18.0, Math.min(95.0, numVal(it.get("size"), 42.0))) * 100.0) / 100.0;
+                seen.add(iid);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", iid); m.put("type", "photo"); m.put("photo_id", pid); m.put("frame", frame); m.put("layer", ilayer);
+                m.put("x", xPos); m.put("y", yPos); m.put("size", size); m.put("rot", rot); m.put("z", z);
+                if(it.get("anchor") instanceof Number){
+                    m.put("anchor",Math.max(0L,Math.min(10000000L,Json.lng(it,"anchor",0L))));
+                    m.put("offset",Math.max(-20000,Math.min(20000,numVal(it.get("offset"),0))));
+                }
+                clean.add(m);
+            } else {
+                String txt = Json.str(it, "text").replace("\r\n", "\n").trim();
+                if (txt.length() > 180) txt = txt.substring(0, 180);
+                if (txt.isEmpty()) txt = "Notiz";
+                String ncol = Json.str(it, "color").trim();
+                if (!allowedNoteColors.contains(ncol)) ncol = "butter";
+                String pin = Json.str(it, "pin").trim();
+                if (!allowedPins.contains(pin)) pin = "pin";
+                double size = Math.round(Math.max(20.0, Math.min(80.0, numVal(it.get("size"), 34.0))) * 100.0) / 100.0;
+                seen.add(iid);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", iid); m.put("type", "note"); m.put("text", txt); m.put("color", ncol); m.put("pin", pin); m.put("layer", ilayer);
+                m.put("x", xPos); m.put("y", yPos); m.put("size", size); m.put("rot", rot); m.put("z", z);
+                if(it.get("anchor") instanceof Number){
+                    m.put("anchor",Math.max(0L,Math.min(10000000L,Json.lng(it,"anchor",0L))));
+                    m.put("offset",Math.max(-20000,Math.min(20000,numVal(it.get("offset"),0))));
+                }
+                clean.add(m);
+            }
+        }
+
+        List<Object> cleanStrokes = new ArrayList<>();
+        List<String> seenSt = new ArrayList<>();
+        for (Object x : Json.list(raw, "strokes")) {
+            if (cleanStrokes.size() >= 250) break;
+            Map<String, Object> st = Json.map(x);
+            if (st == null) continue;
+            String sid = Json.str(st, "id").replaceAll("[^A-Za-z0-9_-]", "");
+            if (sid.length() > 40) sid = sid.substring(0, 40);
+            if (sid.isEmpty() || seenSt.contains(sid)) continue;
+            String tool = Json.str(st, "tool").trim();
+            if (!tool.equals("marker")) tool = "pen";
+            String slayer = Json.str(st, "layer").trim();
+            if (!slayer.equals("over") && !slayer.equals("under")) slayer = tool.equals("marker") ? "under" : "over";
+            String scol = Json.str(st, "color").trim();
+            if (!scol.matches("^#[0-9a-fA-F]{6}$")) scol = "#4a3a33";
+            double w = Math.round(Math.max(0.4, Math.min(8.0, numVal(st.get("width"), 1.2))) * 100.0) / 100.0;
+            List<Object> pts = new ArrayList<>();
+            for (Object po : Json.list(st, "pts")) {
+                if (pts.size() >= 200) break;
+                if (!(po instanceof List<?>)) continue;
+                List<?> pl = (List<?>) po;
+                if (pl.size() < 2) continue;
+                double px = Math.round(Math.max(0.0, Math.min(100.0, numVal(pl.get(0), 0.0))) * 100.0) / 100.0;
+                double py = Math.round(Math.max(0.0, Math.min(2000.0, numVal(pl.get(1), 0.0))) * 100.0) / 100.0;
+                pts.add(Arrays.asList(px, py));
+            }
+            if (pts.size() < 2) continue;
+            seenSt.add(sid);
+            Map<String, Object> sm = new LinkedHashMap<>();
+            sm.put("id", sid); sm.put("tool", tool); sm.put("layer", slayer); sm.put("color", scol); sm.put("width", w); sm.put("pts", pts);
+            cleanStrokes.add(sm);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        String layout=Json.str(raw,"layout");
+        out.put("layout",layout.matches("(?:spread/)?[a-z]{1,12}/[a-z]{1,12}/[a-z]{1,12}")?layout:"");
+        out.put("bg", bg); out.put("color", col); out.put("pattern", pat); out.put("draw_layer", drawLayer);
+        out.put("items", clean); out.put("strokes", cleanStrokes);
+        return out;
+    }
+
     public static Map<String, Object> defaultEntry(String date) {
         Map<String, Object> e = new LinkedHashMap<>();
         e.put("date", date);
@@ -472,6 +704,7 @@ public class Vault {
         e.put("photos", new ArrayList<>());
         e.put("prompt", "");
         e.put("dismissed_recurring", new ArrayList<>());
+        e.put("scrapbook", defaultScrapbook());
         e.put("created_at", "");
         e.put("updated_at", "");
         return e;
@@ -498,7 +731,26 @@ public class Vault {
     }
 
     /** Für die Oberfläche: Eintrag inkl. eingeblendeter Routinen, Fotos und Rückblick. */
+    private File draftFile(String date) {
+        if(!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))throw new IllegalArgumentException();
+        return new File(dataDir.getParentFile(),"draft-"+vaultUid().replaceAll("[^a-zA-Z0-9_-]","")+"-"+date+".enc");
+    }
+    public synchronized Map<String,Object> saveFromEditor(String date,Map<String,Object> payload,String base) throws Exception {
+        snapshotBeforeV4();
+        File draft=draftFile(date);
+        try {
+            Map<String,Object> result=saveEntry(date,payload,base);
+            if(Boolean.TRUE.equals(result.get("ok")))draft.delete();
+            else atomicWrite(draft,enc(payload,"draft:"+date));
+            return result;
+        } catch(Exception failure){
+            if(isUnlocked())atomicWrite(draft,enc(payload,"draft:"+date));
+            throw failure;
+        }
+    }
+
     public synchronized Map<String, Object> getEntryForUi(String date) {
+
         requireUnlocked();
         Map<String, Object> res = new LinkedHashMap<>();
         Map<String, Object> e;
@@ -510,6 +762,11 @@ public class Vault {
             res.put("error", ex.getMessage() + " Am PC kannst du ihn aus einem Backup retten.");
             return res;
         }
+        try {
+            snapshotBeforeV4();
+        File draft=draftFile(date);
+            if(draft.exists())res.put("recoveryDraft",dec(draft,"draft:"+date));
+        } catch(Exception ex){res.put("draftError",true);}
         registerBase(date, e, null);
         if (!e.containsKey("etag")) e.put("etag", "");
         materializeRecurring(date, e);
@@ -522,7 +779,7 @@ public class Vault {
         res.put("entry", e);
         res.put("photos", photos);
         res.put("memories", memoriesFor(date));
-        res.put("prompt_suggestion", DAILY_PROMPTS[(int) (Long.parseLong(date.replace("-", "")) % DAILY_PROMPTS.length)]);
+        res.put("prompt_suggestion", DAILY_PROMPTS[ThreadLocalRandom.current().nextInt(DAILY_PROMPTS.length)]);
         return res;
     }
 
@@ -559,13 +816,14 @@ public class Vault {
             cur.put("todos", t);
         }
         if (p.get("dismissed_recurring") instanceof List) cur.put("dismissed_recurring", p.get("dismissed_recurring"));
+        if (p.containsKey("scrapbook")) cur.put("scrapbook", sanitizeScrapbook(p.get("scrapbook")));
     }
 
     public static boolean isMeaningful(Map<String, Object> e) {
         return !Json.str(e, "title").trim().isEmpty() || !Json.str(e, "body").trim().isEmpty()
             || !Json.str(e, "mood").trim().isEmpty() || !Json.str(e, "highlight").trim().isEmpty()
             || !Json.list(e, "tags").isEmpty() || Json.bool(e, "favorite")
-            || !Json.list(e, "todos").isEmpty() || !Json.list(e, "photos").isEmpty();
+            || !Json.list(e, "todos").isEmpty() || !Json.list(e, "photos").isEmpty() || hasScrapbook(e);
     }
 
     public synchronized Map<String, Object> saveEntry(String date, Map<String, Object> payload) throws CorruptEntryException, IOException {
@@ -661,7 +919,9 @@ public class Vault {
             cache.remove(d);
             if (key != null) {
                 try {
-                    updateIndex(d, entryFile(d).isFile() ? loadEntry(d) : defaultEntry(d));
+                    Map<String, Object> loaded = entryFile(d).isFile() ? loadEntry(d) : defaultEntry(d);
+                    registerBase(d, loaded, null);
+                    updateIndex(d, loaded);
                 } catch (CorruptEntryException ignored) {
                     // beschädigt -> bleibt aus dem Index
                 }
@@ -670,6 +930,7 @@ public class Vault {
         }
         if (rel.equals("recurring.enc") && key != null) loadRecurring();
         if (rel.equals("todos.enc") && key != null) { loadTasks(); return "__tasks__"; }
+        if (rel.equals("events.enc") && key != null) { loadEvents(); return "__events__"; }
         return null;
     }
 
@@ -712,7 +973,7 @@ public class Vault {
         m.put("preview", cut(body, 160));
         m.put("updated_at", Json.str(e, "updated_at"));
         m.put("has_content", !Json.str(e, "title").trim().isEmpty() || !Json.str(e, "body").trim().isEmpty()
-            || !Json.str(e, "mood").trim().isEmpty() || !Json.str(e, "highlight").trim().isEmpty() || !Json.list(e, "photos").isEmpty());
+            || !Json.str(e, "mood").trim().isEmpty() || !Json.str(e, "highlight").trim().isEmpty() || !Json.list(e, "photos").isEmpty() || hasScrapbook(e));
         index.put(date, m);
     }
 
@@ -910,6 +1171,153 @@ public class Vault {
         return getTasks();
     }
 
+
+    // ================= Jährliche Ereignisse & Kalender-Import (events.enc) =================
+    @SuppressWarnings("unchecked")
+    private void loadEvents() {
+        File f = new File(dataDir, "events.enc");
+        events = new ArrayList<>();
+        if (!f.isFile() || key == null) return;
+        try {
+            Object o = dec(f, "events");
+            if (o instanceof List) events = Json.copy((List<Object>) o);
+        } catch (Exception ignored) {
+            // beschädigt -> leer lassen
+        }
+    }
+
+    private void saveEvents() throws IOException {
+        atomicWrite(new File(dataDir, "events.enc"), enc(events, "events"));
+    }
+
+    private static String cleanEventCat(String cat, String title) {
+        String c = cat == null ? "" : cat.trim().toLowerCase(Locale.ROOT);
+        if (Arrays.asList("birthday", "anniversary", "holiday", "milestone", "event").contains(c)) return c;
+        String low = title == null ? "" : title.toLowerCase(Locale.ROOT);
+        if (low.contains("geburtstag") || low.contains("birthday") || low.contains("bday") || low.contains("b-day")) return "birthday";
+        if (low.contains("jahrestag") || low.contains("hochzeitstag") || low.contains("anniversary") || low.contains("jubil")) return "anniversary";
+        if (low.contains("urlaub") || low.contains("ferien") || low.contains("reise") || low.contains("feiertag")) return "holiday";
+        return "event";
+    }
+
+    private static Map<String, Object> sanitizeEvent(Map<String, Object> p, String existingId) {
+        if (p == null) return null;
+        String title = Json.str(p, "title").trim();
+        if (title.length() > 140) title = title.substring(0, 140);
+        if (title.isEmpty()) return null;
+        String date = Json.str(p, "date").trim();
+        if (!DATE_RE.matcher(date).matches()) return null;
+        String end = Json.str(p, "end_date").trim();
+        if (!DATE_RE.matcher(end).matches() || end.compareTo(date) < 0) end = "";
+        boolean yearly = Json.bool(p, "yearly");
+        String cat = cleanEventCat(Json.str(p, "category"), title);
+        long sy = Json.lng(p, "start_year", 0);
+        if (sy < 1900 || sy > 2150) sy = 0;
+        if (yearly && sy == 0 && (cat.equals("birthday") || cat.equals("anniversary"))) {
+            int yr = Integer.parseInt(date.substring(0, 4));
+            int curYear = Calendar.getInstance().get(Calendar.YEAR);
+            if (yr >= 1900 && yr <= curYear) sy = yr;
+        }
+        String id = existingId != null && !existingId.isEmpty() ? existingId : Json.str(p, "id").replaceAll("[^A-Za-z0-9_-]", "");
+        if (id.length() > 40) id = id.substring(0, 40);
+        if (id.isEmpty()) id = "ev_" + Crypto.randomHex(6);
+        String suid = Json.str(p, "source_uid").trim();
+        if (suid.length() > 180) suid = suid.substring(0, 180);
+        String cname = Json.str(p, "calendar_name").trim();
+        if (cname.length() > 80) cname = cname.substring(0, 80);
+        String notes = Json.str(p, "notes").trim();
+        if (notes.length() > 300) notes = notes.substring(0, 300);
+
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("title", title);
+        m.put("date", date);
+        m.put("end_date", end);
+        m.put("yearly", yearly);
+        m.put("category", cat);
+        m.put("start_year", sy);
+        m.put("source_uid", suid);
+        m.put("calendar_name", cname);
+        m.put("notes", notes);
+        return m;
+    }
+
+    public synchronized List<Object> getEvents() {
+        requireUnlocked();
+        return Json.copy(events);
+    }
+
+    public synchronized List<Object> addEvent(Map<String, Object> payload) throws IOException {
+        requireUnlocked();
+        Map<String, Object> ev = sanitizeEvent(payload, null);
+        if (ev == null) throw new IOException("Bitte Titel und ein gültiges Datum eingeben.");
+        events.add(ev);
+        saveEvents();
+        return getEvents();
+    }
+
+    public synchronized List<Object> updateEvent(String id, Map<String, Object> fields) throws IOException {
+        requireUnlocked();
+        for (int i = 0; i < events.size(); i++) {
+            Map<String, Object> cur = Json.map(events.get(i));
+            if (cur == null || !id.equals(Json.str(cur, "id"))) continue;
+            Map<String, Object> merged = new LinkedHashMap<>(cur);
+            if (fields != null) merged.putAll(fields);
+            Map<String, Object> ev = sanitizeEvent(merged, id);
+            if (ev == null) throw new IOException("Ungültige Ereignis-Daten.");
+            events.set(i, ev);
+            saveEvents();
+            return getEvents();
+        }
+        throw new IOException("Ereignis nicht gefunden.");
+    }
+
+    public synchronized List<Object> deleteEvent(String id) throws IOException {
+        requireUnlocked();
+        List<Object> keep = new ArrayList<>();
+        for (Object o : events) if (!id.equals(Json.str(Json.map(o), "id"))) keep.add(o);
+        events = keep;
+        saveEvents();
+        return getEvents();
+    }
+
+    public synchronized Map<String, Object> importEvents(List<Map<String, Object>> incoming) throws IOException {
+        requireUnlocked();
+        Map<String, Integer> byUid = new LinkedHashMap<>();
+        for (int i = 0; i < events.size(); i++) {
+            String su = Json.str(Json.map(events.get(i)), "source_uid");
+            if (!su.isEmpty()) byUid.put(su, i);
+        }
+        int added = 0, updated = 0;
+        if (incoming != null) {
+            for (Map<String, Object> raw : incoming) {
+                String su = Json.str(raw, "source_uid").trim();
+                if (!su.isEmpty() && byUid.containsKey(su)) {
+                    int idx = byUid.get(su);
+                    String existId = Json.str(Json.map(events.get(idx)), "id");
+                    Map<String, Object> ev = sanitizeEvent(raw, existId);
+                    if (ev != null) { events.set(idx, ev); updated++; }
+                } else {
+                    Map<String, Object> ev = sanitizeEvent(raw, null);
+                    if (ev != null) {
+                        events.add(ev);
+                        String newSu = Json.str(ev, "source_uid");
+                        if (!newSu.isEmpty()) byUid.put(newSu, events.size() - 1);
+                        added++;
+                    }
+                }
+            }
+        }
+        if (added > 0 || updated > 0) saveEvents();
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("ok", true);
+        r.put("added", (long) added);
+        r.put("updated", (long) updated);
+        r.put("total", (long) events.size());
+        r.put("events", getEvents());
+        return r;
+    }
+
     // ================= Fotos =================
     public synchronized Map<String, Object> addPhoto(String date, byte[] jpeg, byte[] thumbJpeg) throws CorruptEntryException, IOException {
         requireUnlocked();
@@ -923,6 +1331,9 @@ public class Vault {
         meta.put("id", id);
         meta.put("caption", "");
         meta.put("added_at", nowIso());
+        if (jpeg != null && jpeg.length >= 6 && jpeg[0] == 'G' && jpeg[1] == 'I' && jpeg[2] == 'F' && jpeg[3] == '8') {
+            meta.put("is_gif", true);
+        }
         List<Object> photos = new ArrayList<>(Json.list(e, "photos"));
         photos.add(meta);
         e.put("photos", photos);
@@ -941,9 +1352,40 @@ public class Vault {
         List<Object> keep = new ArrayList<>();
         for (Object p : Json.list(e, "photos")) if (!id.equals(Json.str(Json.map(p), "id"))) keep.add(p);
         e.put("photos", keep);
+        Map<String, Object> sbMap = Json.map(e.get("scrapbook"));
+        if (sbMap != null && sbMap.get("items") instanceof List) {
+            List<Object> keptSb = new ArrayList<>();
+            for (Object it0 : Json.list(sbMap, "items")) {
+                Map<String, Object> it = Json.map(it0);
+                if (it != null && "photo".equals(Json.str(it, "type")) && id.equals(Json.str(it, "photo_id"))) continue;
+                keptSb.add(it0);
+            }
+            sbMap.put("items", keptSb);
+        }
         persist(date, e);
         photoFile(id, false).delete();
         photoFile(id, true).delete();
+        return Json.str(e, "etag");
+    }
+
+    public synchronized String replacePhoto(String date, String id, byte[] jpeg, byte[] thumbJpeg) throws CorruptEntryException, IOException {
+        requireUnlocked();
+        if (!PHOTO_ID.matcher(id).matches()) throw new IOException("Ungültige Foto-ID.");
+        Map<String, Object> e = loadEntry(date);
+        boolean found = false;
+        for (Object p : Json.list(e, "photos")) {
+            Map<String, Object> m = Json.map(p);
+            if (m != null && id.equals(Json.str(m, "id"))) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) throw new IOException("Foto gehört nicht zu diesem Tag.");
+        atomicWrite(photoFile(id, false), Crypto.encryptBlob(key, jpeg, ("photo:" + id).getBytes(StandardCharsets.UTF_8)));
+        if (thumbJpeg != null) {
+            atomicWrite(photoFile(id, true), Crypto.encryptBlob(key, thumbJpeg, ("thumb:" + id).getBytes(StandardCharsets.UTF_8)));
+        }
+        persist(date, e);
         return Json.str(e, "etag");
     }
 

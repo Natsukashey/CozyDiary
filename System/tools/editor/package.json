@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/lora": "^6.0.2",
+    "@fontsource-variable/nunito": "^6.0.2",
+    "@fontsource/kalam": "^6.0.0",
+    "@fontsource/roboto-mono": "^6.0.1",
+    "@twemoji/svg": "^15.0.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

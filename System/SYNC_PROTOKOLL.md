@@ -15,6 +15,8 @@ Technische Beschreibung für die Handy-App. Für die Bedienung reicht die LIESMI
 |---|---|---|
 | `vault.meta.json` | nur PC → Handy | – (Klartext-JSON mit verpackten Schlüsseln) |
 | `recurring.enc` | beide | `recurring` |
+| `todos.enc` | beide | `todos` |
+| `events.enc` | beide | `events` |
 | `entries/YYYY-MM-DD.enc` | beide | `entry:YYYY-MM-DD` |
 | `photos/ph_<id>.enc` | beide | `photo:ph_<id>` |
 | `photos/ph_<id>.thumb.enc` | beide | `thumb:ph_<id>` |
@@ -82,7 +84,8 @@ Regeln exakt wie in `app/sync_merge.py`. Die Handy-App portiert diese Datei 1:1.
 - `tags`: Hinzugefügtes bleibt, auf einer Seite Gelöschtes verschwindet
 - `todos`, `photos` (über `id`): Neues bleibt, Felder werden einzeln zusammengeführt. Gelöscht wird nur, was auf der anderen Seite unverändert war.
 - `dismissed_recurring`: Vereinigung
-- `recurring.enc`: Liste über `id` vereinigen
+- `scrapbook`: `bg`, `color`, `pattern`, `draw_layer` skalar (wie `mood`); `items` (Sticker/Fotos/Notizen über `id`) und `strokes` (Vektorstriche über `id`) wie `todos`/`photos`
+- `recurring.enc`, `todos.enc`, `events.enc`: Liste über `id` vereinigen
 
 Der PC führt selbst ebenfalls zusammen, wenn das Handy den gerade offenen Tag ändert (`save_entry(..., base_etag)`).
 

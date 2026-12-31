@@ -1,0 +1,174 @@
+@font-face{font-family:CozyStandard;font-weight:100 900;src:url("nunito-latin-wght-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:CozySerif;font-weight:100 900;src:url("lora-latin-wght-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:CozyHand;font-weight:400;src:url("kalam-latin-400-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:CozyMono;font-weight:400;src:url("roboto-mono-latin-400-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:CozyModern;font-weight:100 900;src:url("inter-latin-wght-normal.woff2") format("woff2");font-display:block}
+/* One logical sheet, scaled only after layout */
+.paper-controls{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:10px auto 14px}
+.paper-controls button{border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);border-radius:9px;font-size:12px;font-weight:600;min-height:32px;padding:4px 10px}
+.paper-controls button:hover{background:var(--accent-soft)}
+.paper-scroll{min-width:0;width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;padding:2px 0}
+.paper-stage{position:relative;margin:0 auto;overflow:hidden;border-radius:14px}
+.paper-stage #sb-page.sb-sheet{position:absolute;top:0;left:0;transform-origin:top left;margin:0;max-width:none;box-sizing:border-box;padding:18px 22px 26px;border:1px solid var(--border);font:16px CozyStandard,sans-serif;--face:CozyStandard;--sz:16.5px;--leading:1.65;text-size-adjust:none;-webkit-text-size-adjust:none;font-kerning:normal;text-rendering:geometricPrecision}
+.paper-stage #sb-page.sb-editing{outline:2px dashed var(--accent-strong);outline-offset:-3px}
+#sb-page[data-font=serif]{--face:CozySerif!important}
+#sb-page[data-font=hand]{--face:CozyHand!important}
+#sb-page[data-font=mono]{--face:CozyMono!important}
+#sb-page[data-font=modern]{--face:CozyModern!important}
+#sb-page[data-size=large]{--sz:19px!important}
+#sb-page[data-size=xlarge]{--sz:21.5px!important}
+#sb-page[data-size=compact]{--sz:15px!important}
+#sb-page[data-spacing=tight]{--leading:1.42!important}
+#sb-page[data-spacing=wide]{--leading:1.98!important}
+#sb-page .sb-text-content{display:flex;gap:10px;flex-direction:column;min-width:0}
+#sb-page #entry-title{box-sizing:border-box;width:100%;height:42px;padding:0 0 7px;margin:0;font:750 22px/32px CozyStandard;border:0;border-bottom:1px dashed var(--sb-line-col);border-radius:0;background:transparent;color:var(--entry-ink)}
+#sb-page .cozy-write .cm-editor{font:400 var(--sz)/var(--leading) var(--face),sans-serif;color:var(--entry-ink);outline:none}
+#sb-page .cm-scroller{font:inherit;line-height:inherit;overflow:visible}
+#sb-page .cm-content{padding:0;min-height:350px;caret-color:var(--entry-ink);tab-size:4}
+#sb-page .cm-line{padding:0}
+#sb-page .cm-placeholder{color:inherit;opacity:.5}
+#sb-page .cd-bold,#sb-page .cd-heading{font-weight:800}
+#sb-page .cd-heading{color:var(--accent-strong)}
+#sb-page .cd-italic{font-style:italic}
+#sb-page .cd-error{text-decoration:underline wavy #e0565b;text-underline-offset:3px}
+#sb-page .cd-quote{background:var(--accent-soft)}
+#sb-page .sb-item-note{line-height:1.32;font-family:CozyStandard}
+#sb-page .sb-frame-polaroid{padding:6px 6px 14px}
+#sb-page .sb-frame-cap{font:10.5px/1.3 CozyStandard;margin-top:5px}
+#sb-page .cozy-write{--step:calc(var(--sz) * var(--leading));background-size:var(--step) var(--step)}
+#sb-page.sb-pat-lined .cozy-write,body[data-paper=lined] #sb-page.sb-pat-none .cozy-write{background-image:linear-gradient(transparent calc(100% - 1px),var(--sb-line-col) 1px)}
+#sb-page.sb-pat-grid .cozy-write,body[data-paper=grid] #sb-page.sb-pat-none .cozy-write{background-image:linear-gradient(transparent calc(100% - 1px),var(--sb-line-col) 1px),linear-gradient(90deg,transparent calc(100% - 1px),var(--sb-line-col) 1px)}
+#sb-page.sb-pat-dots .cozy-write{background-image:radial-gradient(var(--sb-line-col) 1px,transparent 1.5px)}
+.reading #sb-page .sb-layer,.reading #sb-page .sb-draw-svg{display:none}
+.reading #sb-page .cozy-write .cm-editor{font-size:20px;line-height:1.75}
+.paper-wide .today-side,.paper-focus .today-side,.paper-focus .today-main> :not(.journal-card),.paper-focus .sidebar{display:none}
+.paper-wide .today-grid,.paper-focus .today-grid{grid-template-columns:1fr;max-width:1020px}
+@media(min-width:1450px){
+.today-grid:has(#scrapbook-box:not(.hidden)){grid-template-columns:1fr;max-width:1200px}
+.today-grid:has(#scrapbook-box:not(.hidden)) .today-side{display:none}
+.journal-card:has(#scrapbook-box:not(.hidden)){display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:18px;align-items:start}
+.journal-card:has(#scrapbook-box:not(.hidden))>*{grid-column:1;min-width:0}
+.journal-card #scrapbook-box:not(.hidden){grid-column:2;grid-row:1/12;position:sticky;top:8px;max-height:80vh;overflow:auto}
+#scrapbook-box .sb-head,#scrapbook-box .sb-tabs{flex-wrap:wrap}
+}
+
+.sb-item-svg svg{display:block;width:100%;height:auto}
+.paper-stage #sb-page .sb-item-note{font-size:inherit;line-height:1.32}
+.paper-stage #sb-page .cm-content{user-select:text;-webkit-user-select:text}
+#sb-page .cozy-write .cm-editor .cm-content[contenteditable=false]{caret-color:transparent}
+.paper-focus .today-main{min-width:0}
+.paper-controls button{cursor:pointer}
+@media(max-width:600px){.paper-controls{gap:4px}.paper-controls button{font-size:12px;min-height:36px;padding:4px 8px}}
+
+/* CozyDiary 4 · Abendrot und Blaue Stunde */
+body[data-scene=abendrot],body[data-scene=nacht]{
+ --scene:url(abendrot.png);--bg-app:#231924;--bg-journal:#392633;--bg-card:#372635;--bg-sidebar:#271c2afa;--bg-soft:#513747;--bg-input:#271c29;--text-main:#fff0df;--text-muted:#e0c3cd;--accent:#f2a59b;--accent-strong:#ffbfb0;--accent-soft:#e6979c35;--border:#ffffff20;--bg-highlight:#402c36;--bg-todo:#332436;--entry-ink:var(--text-main);--shadow:0 6px 20px #16081940;font-family:CozyStandard,sans-serif}
+body[data-scene=nacht]{--scene:url(nacht.png);--bg-app:#19172c;--bg-card:#282540;--bg-journal:#292640;--bg-input:#1e1b31;--bg-sidebar:#191729fa;--bg-soft:#383454;--accent:#c5adf3;--accent-soft:#ad9cee33;--accent-strong:#d4beff;--text-muted:#cac5df;--bg-todo:#28243b;--bg-highlight:#342a42}
+body[data-ink]:not([data-ink=default]) .diary-leaf{color:var(--entry-ink)}
+#scene-toggle{background:#291d32cc;color:#ffe5bd;border:1px solid #ffffff27;width:38px;height:38px;flex-shrink:0;border-radius:50%;font:21px CozyStandard;cursor:pointer}
+body[data-scene]:not([data-scene=aus]) #btn-quick-theme{display:none}
+body[data-scene]:not([data-scene=aus]) .workspace,body[data-scene]:not([data-scene=aus]) #screen-app{background:linear-gradient(180deg,#100b221f,transparent 19%,#180f2238 50%,#130c1b6b),var(--scene) center 22%/cover}
+body[data-scene]:not([data-scene=aus]) .topbar{background:linear-gradient(#130b234d,transparent);border:0}
+body[data-scene]:not([data-scene=aus]) .view-pane:not(#view-today),body[data-scene]:not([data-scene=aus]) .view:not(#view-today){background:var(--bg-app)}
+body[data-scene]:not([data-scene=aus]) :is(.autosave-pill,.shield-badge,.quick-search,.mini-nav-btn,.round-btn,.fav-btn,.pill-mini-btn){background:#26172ccf;color:#fff0df}
+body[data-scene]:not([data-scene=aus]) :is(.date-header-row,.date-bar,.top-title){text-shadow:0 2px 6px #160b21;color:#fff1df}
+body[data-scene]:not([data-scene=aus]) .date-human,body[data-scene]:not([data-scene=aus]) .date-label{color:inherit;font-weight:800}
+body[data-scene]:not([data-scene=aus]) :is(.title-with-sparkle h1,.brand-title,.top-title){font-weight:1000}
+body[data-scene]:not([data-scene=aus]) .title-with-sparkle h1{font-size:clamp(28px,2.4vw,40px)}
+body[data-scene]:not([data-scene=aus]) .sidebar{background:linear-gradient(var(--bg-sidebar) 50%,#1d1226ab),var(--scene) bottom/cover}
+body[data-scene]:not([data-scene=aus]) :is(.journal-card,.journal,.mood-bar-card,.mood-card){background:var(--bg-card);border:1px solid var(--border);box-shadow:0 8px 26px #160d242b}
+body[data-scene]:not([data-scene=aus]) .fmt-btn,body[data-scene]:not([data-scene=aus]) .fmt-bar button{background:#ffffff0f;color:var(--text-main)}
+body[data-scene]:not([data-scene=aus]) .prompt-bar{background:var(--bg-card)}
+#screen-app .top-title{margin-right:auto;margin-left:9px}
+#screen-app .sync-btn{margin-left:8px}
+body[data-scene]:not([data-scene=aus]) #screen-app{background-position:center top;background-size:100% 100%}
+body[data-scene]:not([data-scene=aus]) #screen-app .date-bar{padding-top:clamp(56px,27vh,335px)}
+#screen-app .date-label{font-size:18px;font-weight:900}
+#screen-app .content{scroll-padding:28px}
+#screen-app .mood-face{width:34px;height:34px}
+#screen-app .mood-card{padding:12px 14px}
+#screen-app .mood-card .card-title{font-size:15px}
+#screen-app .fmt-bar{flex-wrap:wrap}
+#screen-app .fmt-bar #btn-toggle-sb{width:auto;padding-inline:10px}
+#screen-app #view-today.active{display:flex;flex-direction:column}
+
+#screen-app .journal{padding:12px 10px 18px}
+#screen-app .journal-head{padding-inline:6px}
+#screen-app .paper-controls{gap:4px}
+#screen-app .paper-controls button{font-size:12px;padding:4px 8px}
+#screen-app .paper-controls [data-act=style]{display:block}
+#screen-app .paper-controls [data-act=fit]{min-width:51px}
+#screen-app .paper-controls button{background:var(--bg-soft)}
+#screen-app .paper-controls [data-act=mode]{margin-right:auto}
+#screen-app #view-today{min-width:0}
+#screen-app .diary-spread.two .diary-leaf{padding:5px 8px 15px}
+#screen-app .diary-spread.two #entry-title{font-size:23px}
+#screen-app .diary-spread.two .paper-scroll{border-top:1px dashed var(--border);padding-top:10px}
+#screen-app .diary-spread.two .cm-content{min-height:110px}
+.diary-leaf{display:none;min-width:0;--sb-line-col:var(--paper-line)}
+.two .diary-leaf{display:block;padding:28px 30px;background:var(--bg-journal);border-radius:18px;color:var(--entry-ink)}
+.diary-leaf .cm-editor{font:400 calc(var(--sz) * var(--mag))/var(--leading) var(--face),sans-serif;outline:none}
+.diary-leaf .cm-scroller{font:inherit;line-height:inherit;overflow:visible}
+.diary-leaf .cm-content{padding:0;min-height:230px;caret-color:var(--accent-strong);user-select:text;-webkit-user-select:text}
+.diary-leaf .cm-line{padding:0}
+.diary-leaf .cm-placeholder{color:inherit;opacity:.5}
+.diary-leaf .cd-bold,.diary-leaf .cd-heading{font-weight:850}
+.diary-leaf .cd-heading{color:var(--accent-strong)}
+.diary-leaf .cd-italic{font-style:italic}
+.diary-leaf .cd-error{text-decoration:underline wavy #ef8080;text-underline-offset:3px}
+.diary-leaf .cd-quote{background:var(--accent-soft)}
+.diary-leaf .sb-text-content{display:flex;flex-direction:column;gap:14px}
+.diary-leaf #entry-title{font:950 26px/1.3 CozyStandard,sans-serif;color:inherit;width:100%;margin:0;padding:0 0 10px;background:transparent;border:none;border-bottom:1px dashed var(--border);outline:none}
+.diary-leaf .cozy-write{--step:calc(var(--sz)*var(--mag)*var(--leading));background-size:var(--step) var(--step)}
+body[data-paper=lined] .diary-leaf .cozy-write{background-image:linear-gradient(transparent calc(100% - 1px),var(--sb-line-col) 1px)}
+body[data-paper=grid] .diary-leaf .cozy-write{background-image:linear-gradient(transparent calc(100% - 1px),var(--sb-line-col) 1px),linear-gradient(90deg,transparent calc(100% - 1px),var(--sb-line-col) 1px)}
+.two .paper-scroll{background:var(--bg-journal);border-radius:18px}
+.two .paper-stage #sb-page.sb-sheet{box-shadow:none;border:1px solid transparent}
+.two #sb-page.sb-bg-default.sb-pat-none{background-image:radial-gradient(var(--border) 1.1px,transparent 1.2px);background-size:19px 19px}
+.two #sb-page.sb-pat-dots{background-image:radial-gradient(var(--border) 1.4px,transparent 1.5px);background-size:20px 20px}
+.two #sb-page.sb-pat-lined{background-image:linear-gradient(transparent 27px,var(--border) 27px);background-size:28px 28px}
+.two #sb-page.sb-pat-grid{background-image:linear-gradient(transparent 27px,var(--border) 27px),linear-gradient(90deg,transparent 27px,var(--border) 27px);background-size:28px 28px}
+.start-art{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-size:15px;font-weight:800;border-radius:22px;border:1px dashed var(--accent);padding:11px 18px;color:var(--accent-strong);background:var(--bg-card)}
+.diary-spread.two.read-only .cm-editor{font-size:20px}
+.diary-spread.two.read-only .paper-scroll{display:none}
+.diary-spread.two.read-only .diary-leaf{grid-column:1/-1}
+.diary-spread.two .paper-stage{margin:auto}
+.diary-spread.two .sb-item-note{line-height:1.32}
+.diary-spread.two .sb-frame-polaroid{position:relative;background:#fff5e3;border-radius:3px;box-shadow:0 6px 18px #120a224d}
+.diary-spread.two .sb-frame-polaroid::after{position:absolute;content:"";height:12%;width:37%;left:32%;top:-5%;background:repeating-linear-gradient(90deg,#d9a09adb 0 9px,#f6cfc3db 9px 18px);transform:rotate(8deg);pointer-events:none}
+.diary-spread.two .sb-frame-cap{font:italic 14px Georgia,serif!important}
+body:not(.show-side) .today-grid{grid-template-columns:minmax(0,1fr);max-width:1180px}
+body:not(.show-side) .today-side{display:none}
+
+.today-main .journal-card{padding:14px 18px;gap:6px}
+.today-main .paper-controls{margin:4px 0 10px}
+.today-main .mood-bar-card{padding:7px 16px}
+.today-main .mood-face{width:32px;height:32px}
+.today-main .mood-face svg{width:23px;height:23px}
+.today-main .date-header-row{margin-bottom:0}
+body[data-scene]:not([data-scene=aus]) .today-main .date-header-row{margin-top:clamp(24px,6vh,85px)}
+.today-main .journal-toolbar{padding-bottom:8px}
+.today-main .journal-card:has(#scrapbook-box:not(.hidden)){display:flex}
+.today-main .journal-card #scrapbook-box:not(.hidden){position:relative;top:auto;width:100%;max-height:42vh}
+.today-main .diary-spread.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;box-shadow:0 5px 0 #533746,0 8px 0 #251925,0 11px 24px #10071944;border-radius:18px;margin:0 0 15px}
+.today-main .diary-spread.two .diary-leaf{border-radius:18px 5px 5px 18px;box-shadow:inset -12px 0 17px #10071f30,inset 0 0 0 1px var(--border)}
+.today-main .diary-spread.two .paper-scroll{border-radius:5px 18px 18px 5px;box-shadow:inset 12px 0 17px #10071f33,inset 0 0 0 1px var(--border)}
+.today-main .diary-spread.two:not(.read-only)::after{content:"";position:absolute;left:calc(50% - 7px);top:-4px;bottom:-17px;width:14px;background:linear-gradient(90deg,#ae6877,#f3ada4,#bd7b82);clip-path:polygon(0 0,100% 0,100% 100%,50% 97%,0 100%);pointer-events:none;z-index:5}
+.today-main .journal-card{background:var(--bg-app)}
+.today-main .paper-controls button{background:var(--bg-soft);border:none;min-height:29px}
+@media(max-width:1050px){
+.today-main .diary-spread.two{display:block}
+.today-main .diary-spread.two::after{display:none}
+.today-main .diary-spread.two .diary-leaf{padding:16px}
+.today-main .diary-spread.two .cm-content{min-height:140px}}
+[hidden]{display:none!important}
+.update-offer{position:fixed;z-index:5000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,92vw);max-height:85vh;overflow:auto;background:var(--bg-card);color:var(--text-main);box-shadow:0 0 0 150vmax #110b1ca6,0 10px 35px #120e1c66;border:1px solid var(--border);border-radius:23px;padding:22px}
+.update-offer h3{margin:0 0 10px;font-size:20px}.update-offer p{white-space:pre-line;font-size:15px;margin-bottom:15px}.update-offer button{display:block;border:0;border-radius:14px;background:var(--bg-soft);color:inherit;width:100%;margin-top:8px;padding:12px;font-weight:800}.update-offer button:first-of-type{background:var(--accent);color:#322237}
+
+.diary-spread.two #sb-page .sb-item{padding:3px;border-width:1px}
+.diary-spread.two .sb-frame-tape{padding:4px}
+.journal-card:not(.tools-visible) .paper-controls,.journal:not(.tools-visible) :is(.paper-controls,.fmt-bar),.journal-head #word-count{display:none!important}
+#screen-app .journal-head{gap:6px;flex-wrap:wrap}
+.journal-head :is(.view-tools,.fmt-sb-btn){background:var(--bg-soft);font:inherit;color:var(--text-main);font-size:13px;font-weight:700;border-radius:12px;border:0;min-height:36px;padding:5px 9px;margin:0}
+.view-tools[aria-expanded=true]{background:var(--accent-soft)}
+#screen-app .diary-spread.two.editing .diary-leaf{display:none}

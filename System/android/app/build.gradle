@@ -4,7 +4,7 @@ plugins {
 
 // Signierschlüssel (wird von build_apk.bat beim ersten Bauen erzeugt – NICHT löschen,
 // sonst lassen sich spätere Versionen nicht als Update installieren)
-def keystorePropsFile = rootProject.file('keystore.properties')
+def keystorePropsFile = rootProject.file(System.getenv('COZY_SIGN_FILE') ?: 'keystore.properties')
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
@@ -18,14 +18,14 @@ android {
         applicationId 'de.cozydiary.app'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '1.7'
+        versionCode 22
+        versionName '5.0'
     }
 
     signingConfigs {
         release {
             if (keystorePropsFile.exists()) {
-                storeFile rootProject.file(keystoreProps['storeFile'])
+                storeFile new File(keystorePropsFile.parentFile, keystoreProps['storeFile'])
                 storePassword keystoreProps['storePassword']
                 keyAlias keystoreProps['keyAlias']
                 keyPassword keystoreProps['keyPassword']

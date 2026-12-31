@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-CozyDiary v2.3 – Süßes, übersichtliches & sicher verschlüsseltes Desktop-Tagebuch
+CozyDiary v5.0 – Süßes, übersichtliches & sicher verschlüsseltes Desktop-Tagebuch
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from datetime import datetime, date
 from urllib.parse import urlsplit, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-APP_VERSION = "v2.3"
+APP_VERSION = "v5.0"
 APP_TITLE = f"CozyDiary {APP_VERSION}"
 IS_WINDOWS = sys.platform.startswith("win")
 
@@ -551,7 +551,7 @@ class _LocalUIServer:
         self.on_show = None  # Fenster öffnen, wenn CozyDiary ein zweites Mal gestartet wird
 
     def _preload(self):
-        for fn in ("index.html", "style.css", "app.js", "logo.png"):
+        for fn in ("index.html", "style.css", "app.js", "logo.png", "editor.js", "paper.css", "worlds.js", "worlds.css", "abendrot.png", "nacht.png", *[n for n in os.listdir(self.ui_dir) if n.endswith(".woff2")]):
             fp = os.path.join(self.ui_dir, fn)
             if os.path.isfile(fp):
                 with open(fp, "rb") as f:
@@ -613,7 +613,8 @@ class _LocalUIServer:
                         data = None
                     if not data:
                         return self._send(404)
-                    return self._send(200, data, "image/jpeg")
+                    ctype = "image/gif" if (len(data) >= 6 and data[:6] in (b"GIF87a", b"GIF89a")) else "image/jpeg"
+                    return self._send(200, data, ctype)
 
                 if path.startswith("/book/"):
                     if not outer.token_ok(tok):
@@ -720,7 +721,7 @@ class DiaryApi:
         if seq <= self._saved_seq.get(date_str, -1):
             return False
         try:
-            self._vault.save_entry(date_str, payload, base_etag)
+            self._vault.save_from_editor(date_str, payload, base_etag)
             self._saved_seq[date_str] = seq
             return True
         except Exception as ex:
@@ -767,6 +768,7 @@ class DiaryApi:
     def lock(self):
         """Automatische Sperre: Inhalte weg, gemerktes Passwort bleibt (Ein-Klick-Entsperren)."""
         self._close_book_windows()
+        self.save_unsaved_draft_now()
         self._clear_draft()
         if self._sync:
             self._sync.cancel_pairing()
@@ -838,7 +840,7 @@ class DiaryApi:
 
     # ---------- Einträge ----------
     def get_entry(self, date_str: str):
-        return self._run("get_entry", lambda: self._vault.get_entry(date_str))
+        return self._run("get_entry", lambda: self._vault.get_for_editor(date_str))
 
     def stash_draft(self, date_str: str, payload: dict, seq: int = 0, base_etag=None):
         """Merkt sich den aktuellen Tippstand nur im Arbeitsspeicher – als Sicherheitsnetz beim Schließen."""
@@ -856,7 +858,7 @@ class DiaryApi:
             return {"ok": True, "stale": True, "saved_time": datetime.now().strftime("%H:%M:%S")}
 
         def _do():
-            res = self._vault.save_entry(date_str, payload, None if base_etag is None else str(base_etag))
+            res = self._vault.save_from_editor(date_str, payload, None if base_etag is None else str(base_etag))
             if seq:
                 self._saved_seq[date_str] = max(seq, self._saved_seq.get(date_str, -1))
             return res
@@ -871,7 +873,7 @@ class DiaryApi:
             return {"ok": False, "error": "Dateidialog nicht verfügbar."}
 
         def _do():
-            file_types = ("Bilder (*.png;*.jpg;*.jpeg;*.webp;*.bmp)",)
+            file_types = ("Bilder und GIFs (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp)",)
             files = self._window.create_file_dialog(
                 _get_open_dialog_mode(), allow_multiple=False, file_types=file_types,
             )
@@ -887,6 +889,9 @@ class DiaryApi:
 
     def update_photo_caption(self, date_str: str, photo_id: str, caption: str):
         return self._run("update_photo_caption", lambda: self._vault.update_photo_caption(date_str, photo_id, caption))
+
+    def rotate_photo(self, date_str: str, photo_id: str, degrees: int = 90):
+        return self._run("rotate_photo", lambda: self._vault.rotate_photo(date_str, photo_id, degrees))
 
     def delete_photo(self, date_str: str, photo_id: str):
         return self._run("delete_photo", lambda: self._vault.delete_photo(date_str, photo_id))
@@ -906,6 +911,39 @@ class DiaryApi:
 
     def delete_task(self, task_id: str):
         return self._run("delete_task", lambda: self._vault.delete_task(task_id))
+
+    # ---------- Jährliche Ereignisse & ICS-Import ----------
+    def get_events(self):
+        return self._run("get_events", lambda: {"ok": True, "events": self._vault.get_events()})
+
+    def add_event(self, payload: dict):
+        return self._run("add_event", lambda: self._vault.add_event(payload))
+
+    def update_event(self, event_id: str, fields: dict):
+        return self._run("update_event", lambda: self._vault.update_event(event_id, fields))
+
+    def delete_event(self, event_id: str):
+        return self._run("delete_event", lambda: self._vault.delete_event(event_id))
+
+    def pick_and_import_ics(self):
+        if not self._window or not HAS_WEBVIEW:
+            return {"ok": False, "error": "Dateidialog nicht verfügbar."}
+
+        def _do():
+            files = self._window.create_file_dialog(
+                _get_open_dialog_mode(), allow_multiple=False,
+                file_types=("Kalenderdatei (*.ics)",),
+            )
+            if not files:
+                return {"ok": False, "cancelled": True}
+            fp = files if isinstance(files, str) else files[0]
+            if os.path.getsize(fp) > 10 * 1024 * 1024:
+                return {"ok": False, "error": "Die Kalender-Datei ist größer als 10 MB."}
+            with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                txt = f.read()
+            cname = os.path.splitext(os.path.basename(fp))[0][:60] or "ICS-Import"
+            return self._vault.import_ics_text(txt, calendar_name=cname)
+        return self._run("pick_and_import_ics", _do)
 
     def get_all_todos(self):
         return self._run("get_all_todos", lambda: self._vault.get_all_todos_overview())
@@ -1014,6 +1052,39 @@ class DiaryApi:
             return {"ok": False, "error": str(ex)}
 
     # ---------- Handy-Sync ----------
+    def check_desktop_update(self, manual=False):
+        if not self._vault.is_unlocked():
+            return {"ok":False}
+        import urllib.request
+        now = time.time()
+        cached = getattr(self, "_last_release", None)
+        if not manual and cached and now-cached[0]<72000:
+            return cached[1]
+        try:
+            url = "https://api.github.com/repos/Natsukashey/CozyDiary/releases/latest"
+            req = urllib.request.Request(url,headers={"User-Agent":"CozyDiary/"+APP_VERSION})
+            with urllib.request.urlopen(req,timeout=10) as response:
+                release=json.loads(response.read(1048576))
+            tag=release["tag_name"]
+            if not re.fullmatch(r"v[0-9]+(?:[.][0-9]+){1,3}",tag):
+                raise ValueError()
+            version=lambda s:tuple(map(int,s.lstrip("v").split(".")))
+            newer=version(tag)>version(APP_VERSION)
+            assets={a.get("name") for a in release.get("assets",[])}
+            if newer and not {f"CozyDiary_{tag}_Windows.zip","SHA256SUMS.txt"}.issubset(assets):
+                return {"ok":False,"error":"Das Windows-Paket ist noch unvollständig."}
+            result={"ok":True,"version_name":tag,"available":newer,"notes":str(release.get("body") or "")[:360]}
+            self._last_release=(now,result)
+            return result
+        except Exception:
+            return {"ok":False,"error":"GitHub konnte nicht geprüft werden."}
+
+    def open_desktop_release(self):
+        if not self._vault.is_unlocked():
+            return False
+        import webbrowser
+        return webbrowser.open("https://github.com/Natsukashey/CozyDiary/releases/latest")
+
     def sync_status(self):
         if not self._sync:
             return {"ok": False, "available": False, "error": "Handy-Sync ist nicht verfügbar."}
@@ -1432,6 +1503,69 @@ class _AppController:
         self._close_keeper()
 
 
+def _unblock_bundle_files():
+    """Entfernt das Windows-„Aus dem Internet“-Kennzeichen (Mark of the Web) von den Programmdateien.
+
+    Wer die ZIP aus dem Internet lädt (GitHub, Discord …) und mit dem Explorer entpackt, bekommt jede
+    Datei markiert. .NET weigert sich dann, Python.Runtime.dll zu laden („Failed to resolve
+    Python.Runtime.Loader.Initialize“) und das Fenster startet nicht. Entspricht „Eigenschaften →
+    Zulassen“ – nur für CozyDiarys eigene Programmdateien, die der Nutzer ohnehin gerade startet.
+    """
+    if not (IS_WINDOWS and getattr(sys, "frozen", False)):
+        return
+    roots = {getattr(sys, "_MEIPASS", ""), os.path.dirname(os.path.abspath(sys.executable))}
+    for root in filter(None, roots):
+        for base, _dirs, files in os.walk(root):
+            for fn in files:
+                if fn.lower().endswith((".dll", ".pyd", ".exe", ".json", ".xml")):
+                    try:
+                        os.remove(os.path.join(base, fn) + ":Zone.Identifier")
+                    except OSError:
+                        pass  # nicht markiert – der Normalfall
+
+
+def _has_motw():
+    try:
+        p = os.path.join(getattr(sys, "_MEIPASS", ""), "pythonnet", "runtime", "Python.Runtime.dll")
+        with open(p + ":Zone.Identifier", "r", encoding="utf-8", errors="replace") as f:
+            return "JA – " + f.read().replace("\n", " ")[:120]
+    except OSError:
+        return "nein"
+
+
+def _log_gui_diagnosis():
+    """Schreibt die echte Ursache ins Log, wenn das Fenster-System (.NET/pythonnet) nicht lädt."""
+    import traceback
+    lines = [f"python {sys.version.split()[0]} frozen={getattr(sys, 'frozen', False)} exe={sys.executable}"]
+    old_env = os.environ.get("PYTHONNET_RUNTIME")
+    lines.append(f"Zone.Identifier an Python.Runtime.dll: {_has_motw()}")
+    for name, env in (("netfx", "netfx"), ("coreclr", "coreclr")):
+        try:
+            os.environ["PYTHONNET_RUNTIME"] = env
+            import importlib
+            import pythonnet
+            importlib.reload(pythonnet)
+            pythonnet.load(env)
+            lines.append(f"pythonnet.load({name}): ok")
+            break
+        except Exception:
+            lines.append(f"pythonnet.load({name}) FEHLER:\n" + traceback.format_exc())
+    if old_env is None:
+        os.environ.pop("PYTHONNET_RUNTIME", None)
+    else:
+        os.environ["PYTHONNET_RUNTIME"] = old_env
+    try:
+        import clr  # noqa: F401
+        lines.append("import clr: ok")
+    except Exception:
+        lines.append("import clr FEHLER:\n" + traceback.format_exc())
+    try:
+        with open(CRASH_LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] {APP_VERSION} GUI-Diagnose\n" + "\n".join(lines) + "\n")
+    except Exception:
+        pass
+
+
 def run_app():
     if not HAS_WEBVIEW:
         _show_error_dialog(
@@ -1528,6 +1662,18 @@ def run_app():
     except Exception:
         pass
 
+    _unblock_bundle_files()
+
+    # pywebview verschluckt beim Laden die eigentliche Ursache (nur Logger) -> ins Crash-Log umleiten
+    try:
+        import logging
+        _h = logging.FileHandler(CRASH_LOG_FILE, encoding="utf-8")
+        _h.setLevel(logging.ERROR)
+        _h.setFormatter(logging.Formatter(f"\n[%(asctime)s] {APP_VERSION} pywebview: %(message)s"))
+        logging.getLogger("pywebview").addHandler(_h)
+    except Exception:
+        pass
+
     try:
         webview.start(**start_kwargs)
     except Exception as ex:
@@ -1536,11 +1682,16 @@ def run_app():
             webview.start(debug=False)
         except Exception as ex2:
             _log_error("webview.start fallback", ex2)
+            _log_gui_diagnosis()
+            hint = "Stelle sicher, dass Microsoft Edge WebView2 Runtime installiert ist."
+            if "Python.Runtime" in str(ex) + str(ex2) or "System.Windows.Forms" in str(ex2):
+                hint = ("Windows blockiert vermutlich die heruntergeladenen Programmdateien.\n"
+                        "So geht's: CozyDiary-Ordner löschen, Rechtsklick auf die ZIP → Eigenschaften → "
+                        "unten „Zulassen“ anhaken → OK, dann neu entpacken und starten.")
             _show_error_dialog(
                 "CozyDiary – Startfehler",
-                "Das CozyDiary-Fenster konnte nicht geöffnet werden.\n"
-                "Stelle sicher, dass Microsoft Edge WebView2 Runtime installiert ist.\n\n"
-                f"Fehler: {ex2}\n\nLog: {CRASH_LOG_FILE}",
+                "Das CozyDiary-Fenster konnte nicht geöffnet werden.\n" + hint +
+                f"\n\nFehler: {str(ex2)[:300]}\n\nLog: {CRASH_LOG_FILE}",
             )
     finally:
         if vault.is_unlocked():

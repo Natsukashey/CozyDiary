@@ -1,5 +1,6 @@
 package de.cozydiary.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -57,7 +58,7 @@ import de.cozydiary.core.SyncClient;
 import de.cozydiary.core.Vault;
 
 public class MainActivity extends FragmentActivity {
-    private static final String APP_VERSION = "1.7";
+    private static final String APP_VERSION = "5.0";
     private static final String FOREIGN_MSG = "Auf dem PC liegt ein anderes Tagebuch als auf diesem Handy – deshalb wurde nicht gekoppelt. "
         + "Ist das PC-Tagebuch noch leer, exportiere hier unter „Mehr“ ein Backup und spiele es am PC über „Aus Backup wiederherstellen“ ein; danach koppeln. "
         + "Zwei volle Tagebücher lassen sich (noch) nicht zusammenführen.";
@@ -73,30 +74,32 @@ public class MainActivity extends FragmentActivity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private long pausedAt = 0;
     private boolean externalFlow = false; // Fotoauswahl/Scanner/Fingerabdruck -> nicht automatisch sperren
+    private volatile boolean sensitiveScreen = false; // Notfall-Schlüssel sichtbar
     private String pendingPhotoId = null;
     private String pendingPhotoDate = null;
     private ActivityResultLauncher<PickVisualMediaRequest> photoPicker;
     private ActivityResultLauncher<String> backupExport;
     private ActivityResultLauncher<String[]> backupImport;
     private String pendingBackupId = null;
+    private ActivityResultLauncher<String> calendarPerm;
+    private String pendingCalListId = null;
     private final Map<String, Long> adoptSkip = new HashMap<>(); // PCs mit anderem Tagebuch: kurz nicht mehr fragen
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Kein Screenshot, kein Vorschaubild im App-Wechsler
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
-
         vault = Shared.vault(this);
         sync = Shared.sync(this);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        applyScreenshotFlagNow();
         BgSyncJob.update(this);
         Shared.onBackgroundChange = () -> js("window.__cozyBgChanged && window.__cozyBgChanged()");
 
         photoPicker = registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onPhotoPicked);
         backupExport = registerForActivityResult(new ActivityResultContracts.CreateDocument("application/octet-stream"), this::onExportTarget);
         backupImport = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onImportSource);
+        calendarPerm = registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::onCalendarPermResult);
 
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -146,11 +149,15 @@ public class MainActivity extends FragmentActivity {
     private WebResourceResponse servePhoto(@NonNull String path) {
         String[] p = path.split("/");
         if (p.length != 2) return notFound();
-        byte[] data = vault.photoBytes(p[1], "thumb".equals(p[0]));
+        String pid = p[1];
+        int q = pid.indexOf('?');
+        if (q >= 0) pid = pid.substring(0, q);
+        byte[] data = vault.photoBytes(pid, "thumb".equals(p[0]));
         if (data == null) return notFound();
         Map<String, String> h = new HashMap<>();
         h.put("Cache-Control", "no-store");
-        return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new ByteArrayInputStream(data));
+        String mime = PhotoUtil.isGif(data) ? "image/gif" : "image/jpeg";
+        return new WebResourceResponse(mime, null, 200, "OK", h, new ByteArrayInputStream(data));
     }
 
     // ================= Lebenszyklus & automatische Sperre =================
@@ -333,6 +340,10 @@ public class MainActivity extends FragmentActivity {
             }
             case "set_settings": {
                 SharedPreferences.Editor e = prefs.edit();
+                if(a.containsKey("worldShare"))e.putBoolean("worldShare",Json.bool(a,"worldShare"));
+                if(a.containsKey("worldStamp"))e.putLong("worldStamp",Json.lng(a,"worldStamp",0));
+                for(String k:new String[]{"scene","skip_version","worldConfig"})if(a.containsKey(k))e.putString(k,Json.str(a,k));
+                if(a.containsKey("remind_at"))e.putLong("remind_at",Json.lng(a,"remind_at",0));
                 if (a.containsKey("theme")) e.putString("theme", Json.str(a, "theme"));
                 if (a.containsKey("font_size")) e.putString("font_size", Json.str(a, "font_size"));
                 if (a.containsKey("autolock_minutes")) e.putLong("autolock_minutes", Json.lng(a, "autolock_minutes", 1));
@@ -345,8 +356,16 @@ public class MainActivity extends FragmentActivity {
                 if (a.containsKey("spellcheck")) e.putBoolean("spellcheck", Json.bool(a, "spellcheck"));
                 if (a.containsKey("live_format")) e.putBoolean("live_format", Json.bool(a, "live_format"));
                 if (a.containsKey("online_updates")) e.putBoolean("online_updates", Json.bool(a, "online_updates"));
+                if (a.containsKey("allow_screenshots")) e.putBoolean("allow_screenshots", Json.bool(a, "allow_screenshots"));
+                if (a.containsKey("allow_screenshots_recovery")) e.putBoolean("allow_screenshots_recovery", Json.bool(a, "allow_screenshots_recovery"));
                 e.commit();
+                applyScreenshotPolicy();
                 BgSyncJob.update(this);
+                return ok();
+            }
+            case "set_sensitive_screen": {
+                sensitiveScreen = Json.bool(a, "sensitive");
+                applyScreenshotPolicy();
                 return ok();
             }
             // ---------- Koppeln & Abgleich ----------
@@ -366,6 +385,20 @@ public class MainActivity extends FragmentActivity {
             case "sync": {
                 if (!sync.isPaired()) return err("Noch nicht mit dem PC gekoppelt.");
                 Map<String, Object> r = sync.sync(vault).toMap();
+                if (Json.bool(r,"ok") && vault.isUnlocked() && prefs.getBoolean("worldShare",false)){
+                    try {
+                        long stamp=prefs.getLong("worldStamp",0);
+                        Map<String,Object> result=sync.design(vault.vaultUid(),prefs.getString("worldConfig",""),stamp);
+                        String cfg=Json.str(result,"worldConfig");
+                        String[] parts=cfg.split("[|]");
+                        if(parts.length==6 && Json.lng(result,"worldStamp",0)>stamp &&
+                            prefs.getBoolean("worldShare",false) && prefs.getLong("worldStamp",0)==stamp){
+                            prefs.edit().putString("worldConfig",cfg).putString("scene",parts[0]).putString("theme",parts[1])
+                                .putLong("worldStamp",Json.lng(result,"worldStamp",0)).apply();
+                            r.put("design",result);
+                        }
+                    } catch(Exception ignored) { /* Older peers still sync entries. */ }
+                }
                 BgSyncJob.update(this);
                 return r;
             }
@@ -447,11 +480,7 @@ public class MainActivity extends FragmentActivity {
                 } catch (java.io.IOException e) {
                     return err("Download fehlgeschlagen: " + e.getMessage());
                 }
-                if (!sameSigner(apk)) {
-                    apk.delete();
-                    return err("Diese Datei stammt nicht vom selben Herausgeber wie deine App – aus Sicherheitsgründen nicht installiert.");
-                }
-                return launchInstaller(apk);
+                return verifyAndLaunchApk(apk, "GitHub");
             }
             case "install_update": {
                 Map<String, Object> info = sync.appInfo();
@@ -462,7 +491,7 @@ public class MainActivity extends FragmentActivity {
                 dir.mkdirs();
                 File apk = new File(dir, "CozyDiary-update.apk");
                 sync.downloadApp(apk, Json.str(info, "sha256"));
-                return launchInstaller(apk);
+                return verifyAndLaunchApk(apk, "PC");
             }
             case "unpair": {
                 sync.unpair();
@@ -524,7 +553,7 @@ public class MainActivity extends FragmentActivity {
                 return vault.getEntryForUi(Json.str(a, "date"));
             case "save_entry": {
                 String base = a.get("base_etag") == null ? null : Json.str(a, "base_etag");
-                return vault.saveEntry(Json.str(a, "date"), Json.map(a.get("payload")), base);
+                return vault.saveFromEditor(Json.str(a, "date"), Json.map(a.get("payload")), base);
             }
             case "search": {
                 Map<String, Object> m = ok();
@@ -565,6 +594,58 @@ public class MainActivity extends FragmentActivity {
                 m.put("tasks", vault.deleteTask(Json.str(a, "id")));
                 return m;
             }
+            // ---------- Jährliche Ereignisse & Handy-Kalender-Import ----------
+            case "get_events": {
+                Map<String, Object> m = ok();
+                m.put("events", vault.getEvents());
+                return m;
+            }
+            case "add_event": {
+                Map<String, Object> m = ok();
+                Map<String, Object> p = Json.map(a.get("payload"));
+                m.put("events", vault.addEvent(p == null ? a : p));
+                return m;
+            }
+            case "update_event": {
+                Map<String, Object> m = ok();
+                Map<String, Object> f = Json.map(a.get("fields"));
+                m.put("events", vault.updateEvent(Json.str(a, "id"), f == null ? new LinkedHashMap<>() : f));
+                return m;
+            }
+            case "delete_event": {
+                Map<String, Object> m = ok();
+                m.put("events", vault.deleteEvent(Json.str(a, "id")));
+                return m;
+            }
+            case "list_device_calendars": {
+                if (!vault.isUnlocked()) return err("Tagebuch ist gesperrt.");
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED) {
+                    Map<String, Object> m = ok();
+                    m.put("calendars", CalendarImport.listCalendars(getContentResolver()));
+                    return m;
+                }
+                pendingCalListId = id;
+                main.post(() -> {
+                    externalFlow = true;
+                    calendarPerm.launch(Manifest.permission.READ_CALENDAR);
+                });
+                return ASYNC;
+            }
+            case "import_device_calendars": {
+                if (!vault.isUnlocked()) return err("Tagebuch ist gesperrt.");
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                    return err("Bitte zuerst den Lesezugriff auf den Handy-Kalender erlauben.");
+                }
+                java.util.List<Long> ids = new java.util.ArrayList<>();
+                for (Object o : Json.list(a, "calendar_ids")) {
+                    if (o instanceof Number) ids.add(((Number) o).longValue());
+                    else {
+                        try { ids.add(Long.parseLong(String.valueOf(o))); } catch (Exception ignored) {}
+                    }
+                }
+                if (ids.isEmpty()) return err("Bitte mindestens einen Kalender auswählen.");
+                return vault.importEvents(CalendarImport.readEvents(getContentResolver(), ids));
+            }
             case "delete_photo": {
                 Map<String, Object> m = ok();
                 m.put("etag", vault.deletePhoto(Json.str(a, "date"), Json.str(a, "id")));
@@ -573,6 +654,18 @@ public class MainActivity extends FragmentActivity {
             case "set_caption": {
                 Map<String, Object> m = ok();
                 m.put("etag", vault.setPhotoCaption(Json.str(a, "date"), Json.str(a, "id"), Json.str(a, "caption")));
+                return m;
+            }
+            case "rotate_photo": {
+                if (!vault.isUnlocked()) return err("Tagebuch ist gesperrt.");
+                String date = Json.str(a, "date");
+                String pid = Json.str(a, "id");
+                int deg = (int) Json.lng(a, "degrees", 90);
+                byte[] cur = vault.photoBytes(pid, false);
+                if (cur == null) return err("Foto konnte nicht geladen werden.");
+                byte[][] rot = PhotoUtil.rotateJpeg(cur, deg);
+                Map<String, Object> m = ok();
+                m.put("etag", vault.replacePhoto(date, pid, rot[0], rot[1]));
                 return m;
             }
             default:
@@ -638,24 +731,75 @@ public class MainActivity extends FragmentActivity {
         }
     }
 
+    private void applyScreenshotFlagNow() {
+        boolean allow = prefs.getBoolean("allow_screenshots", false);
+        boolean allowRec = prefs.getBoolean("allow_screenshots_recovery", false);
+        boolean secure = !allow || (sensitiveScreen && !allowRec);
+        if (secure) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
+    private void applyScreenshotPolicy() {
+        main.post(this::applyScreenshotFlagNow);
+    }
+
+    @SuppressWarnings("deprecation")
+    private long apkVersionCode(File apk) {
+        try {
+            PackageInfo pi = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+            if (pi == null || !getPackageName().equals(pi.packageName)) return -1;
+            return Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private Map<String, Object> verifyAndLaunchApk(File apk, String sourceLabel) {
+        long apkCode = apkVersionCode(apk);
+        if (apkCode <= 0) {
+            apk.delete();
+            return err("Die Update-Datei ist ungültig oder gehört nicht zu CozyDiary.");
+        }
+        if (apkCode <= currentVersionCode()) {
+            apk.delete();
+            return err("Die " + sourceLabel + "-APK enthält intern noch deine aktuelle (oder eine ältere) Version – bitte am PC zuerst „APK bauen.bat“ neu ausführen.");
+        }
+        if (!sameSigner(apk)) {
+            apk.delete();
+            return err("Diese Update-APK hat einen anderen Signierschlüssel als deine installierte App – aus Sicherheitsgründen nicht installiert.");
+        }
+        return launchInstaller(apk);
+    }
+
     /** Android-Installer öffnen (Android fragt selbst noch einmal „Installieren?“). */
     private Map<String, Object> launchInstaller(File apk) {
         if (!getPackageManager().canRequestPackageInstalls()) {
             main.post(() -> {
-                externalFlow = true;
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                try {
+                    externalFlow = true;
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {
+                    externalFlow = false;
+                }
             });
             Map<String, Object> m = err("Bitte bei „Apps aus dieser Quelle zulassen“ den Schalter einschalten, dann zurück und erneut auf „Installieren“ tippen.");
             m.put("need_permission", true);
             return m;
         }
         main.post(() -> {
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", apk);
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(uri, "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            externalFlow = true;
-            startActivity(i);
+            try {
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", apk);
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                externalFlow = true;
+                startActivity(i);
+            } catch (Exception ignored) {
+                externalFlow = false;
+            }
         });
         return ok();
     }
@@ -671,6 +815,12 @@ public class MainActivity extends FragmentActivity {
 
     private Map<String, Object> settings() {
         Map<String, Object> s = new LinkedHashMap<>();
+        s.put("worldConfig",prefs.getString("worldConfig",""));
+        s.put("worldStamp",prefs.getLong("worldStamp",0));
+        s.put("worldShare",prefs.getBoolean("worldShare",false));
+        s.put("scene",prefs.getString("scene","abendrot"));
+        s.put("skip_version",prefs.getString("skip_version",""));
+        s.put("remind_at",prefs.getLong("remind_at",0));
         s.put("theme", prefs.getString("theme", "cream_pastel"));
         s.put("font_size", prefs.getString("font_size", "normal"));
         s.put("autolock_minutes", prefs.getLong("autolock_minutes", 1));
@@ -684,6 +834,8 @@ public class MainActivity extends FragmentActivity {
         s.put("spellcheck", prefs.getBoolean("spellcheck", true));
         s.put("live_format", prefs.getBoolean("live_format", true));
         s.put("online_updates", prefs.getBoolean("online_updates", true));
+        s.put("allow_screenshots", prefs.getBoolean("allow_screenshots", false));
+        s.put("allow_screenshots_recovery", prefs.getBoolean("allow_screenshots_recovery", false));
         return s;
     }
 
@@ -696,6 +848,26 @@ public class MainActivity extends FragmentActivity {
         File[] kids = f.listFiles();
         if (kids != null) for (File k : kids) deleteTree(k);
         f.delete();
+    }
+
+    // ================= Kalender-Berechtigung (nur lesend) =================
+    private void onCalendarPermResult(boolean granted) {
+        final String id = pendingCalListId;
+        pendingCalListId = null;
+        if (id == null) return;
+        if (!granted) {
+            resolve(id, err("Kalender-Zugriff wurde nicht erlaubt. Du kannst ihn jederzeit in den Android-App-Einstellungen freigeben."));
+            return;
+        }
+        io.execute(() -> {
+            try {
+                Map<String, Object> m = ok();
+                m.put("calendars", CalendarImport.listCalendars(getContentResolver()));
+                resolve(id, m);
+            } catch (Throwable t) {
+                resolve(id, err("Kalender konnten nicht gelesen werden: " + t.getMessage()));
+            }
+        });
     }
 
     // ================= Fotos =================
@@ -758,6 +930,7 @@ public class MainActivity extends FragmentActivity {
                 Map<String, Object> m = ok();
                 m.put("files", (long) n);
                 m.put("unpaired", unpaired);
+                m.put("slim_backup_warning", vault.lastImportHadSlimRefs);
                 resolve(id, m);
             } catch (Exception e) {
                 resolve(id, err(e.getMessage() == null ? "Import fehlgeschlagen" : e.getMessage()));

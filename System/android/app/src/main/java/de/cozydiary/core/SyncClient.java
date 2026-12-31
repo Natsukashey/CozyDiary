@@ -48,6 +48,7 @@ public class SyncClient {
             m.put("ok", error == null);
             m.put("downloaded", (long) downloaded);
             m.put("uploaded", (long) uploaded);
+            m.put("skipped",(long)skipped);
             m.put("merged", (long) merged);
             m.put("deleted", (long) deleted);
             m.put("changed_dates", new ArrayList<Object>(changedDates));
@@ -59,7 +60,7 @@ public class SyncClient {
 
     public static final int DISCOVERY_PORT = 47914;
     private static final Pattern SYNC_PATH = Pattern.compile(
-        "^(entries/\\d{4}-\\d{2}-\\d{2}\\.enc|photos/ph_[A-Za-z0-9_]{4,60}(\\.thumb)?\\.enc|recurring\\.enc|todos\\.enc|vault\\.meta\\.json)$");
+        "^(entries/\\d{4}-\\d{2}-\\d{2}\\.enc|photos/ph_[A-Za-z0-9_]{4,60}(\\.thumb)?\\.enc|recurring\\.enc|todos\\.enc|events\\.enc|vault\\.meta\\.json)$");
 
     private final File dataDir;
     private final File stateFile;
@@ -385,25 +386,30 @@ public class SyncClient {
     private String localHash(String rel) throws IOException {
         File f = local(rel);
         if (!f.isFile()) return null;
-        List<Object> c = lh().get(rel) instanceof List ? Json.list(lh(), rel) : null;
-        if (c != null && c.size() == 3 && ((Number) c.get(0)).longValue() == f.length() && ((Number) c.get(1)).longValue() == f.lastModified()) {
-            return (String) c.get(2);
+        boolean cacheable = rel.startsWith("photos/") && f.length() > 65536;
+        if (cacheable) {
+            List<Object> c = lh().get(rel) instanceof List ? Json.list(lh(), rel) : null;
+            if (c != null && c.size() == 3 && ((Number) c.get(0)).longValue() == f.length() && ((Number) c.get(1)).longValue() == f.lastModified()) {
+                return (String) c.get(2);
+            }
         }
         String h = Crypto.sha256Hex(Files.readAllBytes(f.toPath()));
-        List<Object> nc = new ArrayList<>();
-        nc.add(f.length());
-        nc.add(f.lastModified());
-        nc.add(h);
-        lh().put(rel, nc);
+        if (cacheable) {
+            List<Object> nc = new ArrayList<>();
+            nc.add(f.length());
+            nc.add(f.lastModified());
+            nc.add(h);
+            lh().put(rel, nc);
+        }
         return h;
     }
 
-    private Set<String> localFiles() {
+    private Set<String> localFiles() throws IOException {
         Set<String> out = new LinkedHashSet<>();
-        for (String rel : new String[]{"vault.meta.json", "recurring.enc", "todos.enc"}) if (local(rel).isFile()) out.add(rel);
+        for (String rel : new String[]{"vault.meta.json", "recurring.enc", "todos.enc", "events.enc"}) if (local(rel).isFile()) out.add(rel);
         for (String sub : new String[]{"entries", "photos"}) {
             File[] fs = new File(dataDir, sub).listFiles();
-            if (fs == null) continue;
+            if (fs == null) {if(new File(dataDir,sub).exists())throw new IOException("Ordner nicht lesbar");continue;}
             for (File f : fs) {
                 String rel = sub + "/" + f.getName();
                 if (SYNC_PATH.matcher(rel).matches()) out.add(rel);
@@ -414,7 +420,7 @@ public class SyncClient {
 
     private void markSynced(String rel, byte[] blob, String hash) throws IOException {
         known().put(rel, hash);
-        if (rel.startsWith("entries/") || rel.equals("recurring.enc") || rel.equals("todos.enc")) Vault.atomicWrite(baseCopy(rel), blob);
+        if (rel.startsWith("entries/") || rel.equals("recurring.enc") || rel.equals("todos.enc") || rel.equals("events.enc")) Vault.atomicWrite(baseCopy(rel), blob);
     }
 
     private void markGone(String rel) {
@@ -457,7 +463,10 @@ public class SyncClient {
             }
             if (myUid.isEmpty() && !uid.isEmpty()) { cfg.put("vault_uid", uid); store.save(Json.stringify(cfg)); }
             Map<String, Object> files = Json.map(man.get("files"));
-            if (files == null) files = new LinkedHashMap<>();
+            if(files==null || Json.map(files.get("vault.meta.json"))==null ||
+               Json.bool(Json.map(files.get("vault.meta.json")),"d"))
+                throw new SyncException("Unvollständige PC-Dateiliste. Abgleich pausiert.");
+            vault.snapshotBeforeV4();
 
             Set<String> all = new LinkedHashSet<>(files.keySet());
             all.addAll(localFiles());
@@ -474,6 +483,9 @@ public class SyncClient {
                 String srvHash = srv == null || Json.bool(srv, "d") ? null : Json.str(srv, "h");
                 String knownHash = known().containsKey(rel) ? Json.str(known(), rel) : null;
                 String localH = localHash(rel);
+                if(srv==null && knownHash!=null && localH!=null){
+                    res.skipped++;continue;
+                }
                 boolean localChanged = !eq(localH, knownHash);
                 boolean srvChanged = !eq(srvHash, knownHash);
                 if (!localChanged && !srvChanged) continue;
@@ -489,7 +501,7 @@ public class SyncClient {
                     if (srvHash == null) {
                         synchronized (vault) {
                             if (eq(localHash(rel), knownHash)) {
-                                local(rel).delete();
+                                Files.deleteIfExists(local(rel).toPath());
                                 markGone(rel);
                                 noteChange(vault, rel, res);
                                 res.deleted++;
@@ -585,7 +597,7 @@ public class SyncClient {
     private void resolveConflict(Vault vault, String rel, String srvHash, Result res, int depth) throws IOException, SyncException {
         if (depth > 3) { res.skipped++; return; }
         boolean isEntry = rel.startsWith("entries/");
-        boolean isRec = rel.equals("recurring.enc") || rel.equals("todos.enc");
+        boolean isRec = rel.equals("recurring.enc") || rel.equals("todos.enc") || rel.equals("events.enc");
         if ((!isEntry && !isRec) || !vault.isUnlocked()) {
             if (!isEntry && !isRec) { // Foto: PC-Stand gewinnt (Fotos werden nie bearbeitet, nur neu angelegt)
                 if (srvHash != null) {
@@ -606,7 +618,7 @@ public class SyncClient {
             }
             return;
         }
-        String aad = isEntry ? "entry:" + rel.substring(8, 18) : (rel.equals("todos.enc") ? "todos" : "recurring");
+        String aad = isEntry ? "entry:" + rel.substring(8, 18) : (rel.equals("todos.enc") ? "todos" : (rel.equals("events.enc") ? "events" : "recurring"));
         byte[] theirsBlob = srvHash == null ? null : fetch(rel);
         File lf = local(rel);
         File bf = baseCopy(rel);
@@ -785,6 +797,14 @@ public class SyncClient {
 
     // ================= App-Update vom PC =================
     /** Version der App, die am PC bereitliegt: {available, version_code, version_name, size, sha256}. */
+    public synchronized Map<String,Object> design(String uid, String cfg, long stamp) throws IOException, SyncException {
+        Map<String,Object> req = new java.util.HashMap<>();
+        req.put("uid",uid);req.put("worldConfig",cfg);req.put("worldStamp",stamp);
+        Resp r = signed("POST","/api/design",Json.stringify(req).getBytes(StandardCharsets.UTF_8));
+        if(r.code!=200) return new java.util.HashMap<>();
+        return Json.obj(new String(r.body,StandardCharsets.UTF_8));
+    }
+
     public synchronized Map<String, Object> appInfo() throws IOException, SyncException {
         if (!isPaired()) throw new SyncException("Noch nicht mit dem PC gekoppelt.");
         if (!ensureReachable()) throw new SyncException("PC nicht erreichbar.");

@@ -1,6 +1,17 @@
 =====================================================
-  CozyDiary v2.3 – LIESMICH
+  CozyDiary v5.0 – LIESMICH
 =====================================================
+
+NEU IN v5.0
+- Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
+- Regen, Waldwind und Kaminfeuer sind optional und bleiben auf dem jeweiligen Gerät.
+- Für gemeinsamen Stil auf PC und Android die Designfreigabe auf beiden Geräten aktivieren und beide entsperren. Die letzte Änderung zählt, einschließlich Aktivierung. Uhren möglichst automatisch einstellen. Der Tagebuchabgleich bleibt unabhängig.
+- Abendrot und Nacht mit Berglandschaft. Die klassischen Designs bleiben in den Einstellungen verfügbar.
+- Neue Seiten zeigen Text und Scrapbook am PC nebeneinander und am Handy untereinander. Die Gestaltung skaliert als Ganzes. Bereits dekorierte Seiten behalten das bisherige Layout mit ihren Positionen und Absatzankern.
+- „Ansicht“ am PC und „Aa“ auf Android öffnen weitere Schreibwerkzeuge und den Zoom.
+- Bitte beide Geräte auf v5.0 aktualisieren. Die APK über die bisherige Installation installieren. Vorhandene Kopplung behalten. Für den automatischen Abgleich müssen beide Geräte im selben lokalen Netz sein und der PC muss erreichbar sein. Android prüft im Vordergrund regelmäßig, im Hintergrund kann sich der Abgleich verzögern.
+- Android sichert vorhandene Daten lokal vor dem ersten Abgleich oder Speichern. Eine unvollständige Dateiliste gilt nicht als Löschauftrag.
+- GitHub-Updates werden zur Bestätigung angeboten. Unter Windows die Online-Prüfung in den Einstellungen aktivieren und das Paket manuell installieren. Android bietet die APK nach Freigabe zur Installation an.
 
 WAS IST COZYDIARY?
   Dein privates Tagebuch für Windows. Alles bleibt auf deinem PC und ist
@@ -195,3 +206,12 @@ GUT ZU WISSEN
     galt.
   - Bei Problemen: cache\diary_crash.log enthält nur technische Fehler,
     keine Tagebuch-Inhalte – die Datei kann man gefahrlos weitergeben.
+
+CozyDiary 3.0
+  Für die neue Schrift und Zeilenhöhe aus den Einstellungen auf dem Blatt
+  „Schrift übernehmen“ wählen. Sticker auswählen und „Am Absatz“ antippen,
+  um sie mit dem Text zu verschieben. Erneut antippen löst die Bindung.
+  Für den WLAN-Abgleich Windows und Android gemeinsam aktualisieren.
+  Bei älteren Einträgen können Schrift und Zeilenumbrüche anders aussehen.
+  Twemoji von Twitter und weiteren Mitwirkenden (CC BY 4.0).
+  Lizenzhinweise im Programmordner unter THIRD_PARTY.txt.
