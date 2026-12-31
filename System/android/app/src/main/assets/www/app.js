@@ -24,7 +24,7 @@
     photos: [], index: {}, view: "today", isDirty: false, saveTimer: null, editSeq: 0, loading: false,
     navSeq: 0, retry: {}, calY: 0, calM: 0, syncing: false, syncTimer: null, lastSyncAt: 0,
     activePhoto: null, photoRev: {}, searchMood: "", prompts: [], promptDeck: [], lastPromptIdx: -1, bioAskedThisSession: false,
-    tasks: [], events: [], updateChecked: false, update: null, moodMoreOpen: false, sensitiveScreen: false,
+    tasks: [], events: [], update: null, moodMoreOpen: false, sensitiveScreen: false,
   };
   const $ = (id) => document.getElementById(id);
 
@@ -277,7 +277,7 @@
     sb.pendingRemoteSync=true;
     runSync(false);
     setTimeout(adoptProbe, 1500);
-    setTimeout(() => { if (!state.updateChecked) checkUpdate(false); }, 4000); // auch ohne PC: online nachsehen
+    scheduleUpdate();
     if (viaPassword) maybeAskBio();
     backupReminder(true);
   }
@@ -307,7 +307,7 @@
     if (hasVault && !(await saveAll()))return toast("Import pausiert – Speichern fehlgeschlagen");
     const r = await native("import_backup");
     if (!r.ok) { if (!r.cancelled) (state.unlocked ? toast : setupError)("⚠️ " + (r.error || "Import fehlgeschlagen")); return; }
-    clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+    cancelUpdate();
     state.unlocked = false; Worlds.stop();
     wipe();
     state.status = await native("status");
@@ -362,7 +362,7 @@
   async function lockNow(msg) {
     await saveAll();
     await native("lock");
-    clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+    cancelUpdate();
     state.unlocked = false; Worlds.stop();
     wipe();
     state.status = await native("status");
@@ -371,13 +371,14 @@
   }
 
   window.__cozyLocked = (msg) => {
-    clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+    cancelUpdate();
     state.unlocked = false; Worlds.stop();
     wipe();
     native("status").then((st) => { state.status = st; showUnlock(); if (msg) toast("🔒 " + msg); });
   };
   window.__cozyPause = () => { if (state.unlocked && state.isDirty) flushSave().then(ok=>{if(ok&&state.unlocked)runSync(false)}); };
   window.__cozyResume = () => {
+    scheduleUpdate();
     if (!state.unlocked) return;
     const now = iso(new Date());
     if (now !== state.today) { state.today = now; $("btn-today").classList.toggle("hidden", state.date === state.today); }
@@ -1414,7 +1415,7 @@
         const changed = r.changed_dates || [];
         if (changed.includes("__tasks__")) { await loadTasks(); refreshTasks(); }
         if (changed.includes("__events__")) { await loadEvents(); renderDayEvents(); if (state.view === "calendar") renderCalendar(); }
-        if (!state.updateChecked || manual) checkUpdate(manual);
+        if (manual) checkUpdate(true);
         if (changed.length||sb.pendingRemoteSync) {
           await loadIndex();
           if (state.view === "calendar") renderCalendar();
@@ -1469,14 +1470,48 @@
   setInterval(adoptProbe, 20000);
 
   // ================= App-Update vom PC =================
+  // One check per opening. The hourly timer is relative to the last completed check.
+  let updateJob=null,updateTimer=0;
+  function cancelUpdate(){
+    clearTimeout(updateTimer);
+    clearTimeout(state.releaseDelay);
+    updateJob=null;
+    $("release-offer").hidden=true;
+  }
+  function scheduleUpdate(delay=450){
+    clearTimeout(updateTimer);
+    if(!state.unlocked||document.hidden||updateJob)return;
+    updateTimer=setTimeout(()=>checkUpdate(false),delay);
+  }
+  async function checkUpdate(manual){
+    if(!state.unlocked||document.hidden)return;
+    if(!manual && state.settings.online_updates===false && !isPaired())return;
+    if(updateJob){
+      if(manual)updateJob.manual=true;
+      return updateJob.promise;
+    }
+    clearTimeout(updateTimer);
+    const job=updateJob={manual};
+    try{
+      job.promise=fetchUpdate(job);
+      await job.promise;
+    }finally{
+      if(updateJob===job){updateJob=null;scheduleUpdate(3600000)}
+    }
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){clearTimeout(updateTimer);clearTimeout(state.releaseDelay)}
+    else scheduleUpdate();
+  });
+
   function offerRelease(r, manual){
     const box=$("release-offer"),ver=r.version_name;
     if(!state.unlocked||!ver||!r.available||!box.hidden)return;
     const s=state.settings||{};
     if(!manual&&(s.skip_version===ver||Number(s.remind_at)>Date.now()))return;
-    if(!manual&&(document.hidden||state.isDirty||sb.drawing||sb.action||sb.touch||editor.view.hasFocus||document.querySelector(".modal-backdrop:not(.hidden),#confirm-modal:not(.hidden)"))){
+    if(!manual&&(document.hidden||state.isDirty||sb.drawing||sb.action||sb.touch||editor.view.hasFocus||document.querySelector(".modal-backdrop:not(.hidden),.modal:not(.hidden),#confirm-modal:not(.hidden)"))){
       clearTimeout(state.releaseDelay);
-      state.releaseDelay=setTimeout(()=>offerRelease(r,false),12000);return;
+      state.releaseDelay=setTimeout(()=>offerRelease(r,false),2000);return;
     }
     $("release-info").textContent="Version "+ver+(r.source==="pc"?" liegt auf deinem PC bereit.":" ist auf GitHub verfügbar.")+"\n\n"+(r.notes||"").replace(/[#*]/g,"").slice(0,320);
     box.hidden=false;
@@ -1492,22 +1527,24 @@
       $("btn-install-update").click();
     };
   }
-  setInterval(()=>{if(state.unlocked&&!document.hidden)checkUpdate(false)},3600000);
-  async function checkUpdate(manual) {
-    const r = await native("check_update", { manual: !!manual });
-    state.updateChecked = true;
+  async function fetchUpdate(job) {
+    const r = await native("check_update", {manual:job.manual});
+    if(updateJob!==job || !state.unlocked || document.hidden)return;
+    const manual=job.manual;
     if (!r || !r.ok) return;
     const info = $("online-update-info");
     if (info && manual) {
       info.textContent = r.available ? `Version ${r.version_name} ist verfügbar.`
+        : state.settings.online_updates===false ? "Die GitHub-Prüfung ist ausgeschaltet."
         : r.online_error ? `⚠️ ${r.online_error}` : `✓ Du hast die neueste Version (${r.current}).`;
     }
-    const was = state.update && state.update.available;
+    clearTimeout(state.releaseDelay);
+    if(!manual && r.source==="github" && state.settings.online_updates===false)return;
+    if(r.online_error && !r.available && state.update?.available)return;
+    if(!r.available || r.version_name!==state.update?.version_name)$("release-offer").hidden=true;
     state.update = r;
     renderUpdate();
     if(r.available)offerRelease(r,manual);
-    if (r.available && !was) toast(`⬆️ Update auf Version ${r.version_name} verfügbar – siehe „Mehr“`);
-    else if (manual && !r.available) { /* nichts zu melden */ }
   }
   function renderUpdate() {
     const u = state.update;
@@ -2362,7 +2399,13 @@
     $("set-paper").onchange = (e) => saveSetting({ paper: e.target.value });
     $("set-spell").onchange = (e) => saveSetting({ spellcheck: e.target.checked });
     $("set-livefmt").onchange = (e) => saveSetting({ live_format: e.target.checked });
-    $("set-online-updates").onchange = (e) => saveSetting({ online_updates: e.target.checked });
+    $("set-online-updates").onchange = async (e) => {
+      const enabled=e.target.checked;
+      cancelUpdate();
+      if(!enabled && state.update?.source==="github"){state.update=null;renderUpdate()}
+      await saveSetting({online_updates:enabled});
+      scheduleUpdate();
+    };
     $("set-allow-shots").onchange = (e) => {
       const on = e.target.checked;
       saveSetting({ allow_screenshots: on });
@@ -2407,7 +2450,7 @@
         "Das Tagebuch, die Kopplung und der Fingerabdruck werden <b>nur auf diesem Handy</b> gelöscht. Noch nicht abgeglichene Einträge gehen dabei verloren!", "Endgültig löschen", true))) return;
       await saveAll();
       await native("reset_local");
-      clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+      cancelUpdate();
     state.unlocked = false; Worlds.stop();
       wipe();
       toast("Handy zurückgesetzt");

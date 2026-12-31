@@ -641,7 +641,7 @@
         }
       } catch (e) {}
       if (state.autoLockInterval) { clearInterval(state.autoLockInterval); state.autoLockInterval = null; }
-      clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+      cancelUpdate();
     state.unlocked = false; Worlds.stop();
       state.entry = null;
       state.photos = [];
@@ -672,7 +672,7 @@
   function goToLockedScreen(msg) {
     // Backend meldet "gesperrt" (z. B. hart gesperrt) – Oberfläche angleichen
     if (!state.unlocked) return;
-    clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+    cancelUpdate();
     state.unlocked = false; Worlds.stop();
     state.entry = null;
     wipeDecryptedDom();
@@ -813,14 +813,48 @@
     }
   }
 
+  // One check per opening. The hourly timer is relative to the last completed check.
+  let updateJob=null,updateTimer=0;
+  function cancelUpdate(){
+    clearTimeout(updateTimer);
+    clearTimeout(state.releaseDelay);
+    updateJob=null;
+    $("release-offer").hidden=true;
+  }
+  function scheduleUpdate(delay=450){
+    clearTimeout(updateTimer);
+    if(!state.unlocked||document.hidden||updateJob)return;
+    updateTimer=setTimeout(()=>checkUpdate(false),delay);
+  }
+  async function checkUpdate(manual){
+    if(!state.unlocked||document.hidden)return;
+    if(!manual && !state.settings.github_updates)return;
+    if(updateJob){
+      if(manual)updateJob.manual=true;
+      return updateJob.promise;
+    }
+    clearTimeout(updateTimer);
+    const job=updateJob={manual};
+    try{
+      job.promise=fetchUpdate(job);
+      await job.promise;
+    }finally{
+      if(updateJob===job){updateJob=null;scheduleUpdate(3600000)}
+    }
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){clearTimeout(updateTimer);clearTimeout(state.releaseDelay)}
+    else scheduleUpdate();
+  });
+
   function offerRelease(r, manual){
     const box=$("release-offer"),ver=r.version_name;
     if(!state.unlocked||!ver||!r.available||!box.hidden)return;
     const s=state.settings||{};
     if(!manual&&(s.skip_version===ver||Number(s.remind_at)>Date.now()))return;
-    if(!manual&&(document.hidden||state.isDirty||sb.drawing||sb.action||sb.touch||editor.view.hasFocus||document.querySelector(".modal-backdrop:not(.hidden),#confirm-modal:not(.hidden)"))){
+    if(!manual&&(document.hidden||state.isDirty||sb.drawing||sb.action||sb.touch||editor.view.hasFocus||document.querySelector(".modal-backdrop:not(.hidden),.modal:not(.hidden),#confirm-modal:not(.hidden)"))){
       clearTimeout(state.releaseDelay);
-      state.releaseDelay=setTimeout(()=>offerRelease(r,false),12000);return;
+      state.releaseDelay=setTimeout(()=>offerRelease(r,false),2000);return;
     }
     $("release-info").textContent="Version "+ver+(r.source==="pc"?" liegt auf deinem PC bereit.":" ist auf GitHub verfügbar.")+"\n\n"+(r.notes||"").replace(/[#*]/g,"").slice(0,320);
     box.hidden=false;
@@ -836,15 +870,16 @@
       if(await saveEverything())await api().open_desktop_release();else showToast("Bitte erst den Eintrag sichern.");
     };
   }
-  async function desktopUpdate(manual){
-    if(!state.unlocked||(!manual&&!state.settings.github_updates))return;
+  async function fetchUpdate(job){
+    const manual=job.manual;
     const status=$("release-state");
     if(manual)status.textContent="Suche läuft …";
     try{
       const r=await api().check_desktop_update(manual);
-      if(!state.unlocked)return;
+      if(updateJob!==job||!state.unlocked||document.hidden)return;
+      clearTimeout(state.releaseDelay);
       status.textContent=!r.ok?(r.error||"Update-Prüfung fehlgeschlagen"):r.available?("Version "+r.version_name+" verfügbar"):"Du bist auf dem aktuellen Stand.";
-      if(r.available)offerRelease(r,manual);
+      if(r.available)offerRelease(r,job.manual);
     }catch{status.textContent="GitHub ist nicht erreichbar."}
   }
   async function enterUnlockedApp(settings, notes) {
@@ -881,7 +916,7 @@
     switchView("today");
     updateSidebarTodoBadge();
     showNotes(notes);
-    setTimeout(()=>desktopUpdate(false),4800);
+    scheduleUpdate();
   }
 
   function applySettingsToUI() {
@@ -2844,7 +2879,7 @@
     const res = await api().import_backup_dialog();
     if (res && res.ok) {
       if (state.unlocked) {
-        clearTimeout(state.releaseDelay);$("release-offer").hidden=true;
+        cancelUpdate();
     state.unlocked = false; Worlds.stop();
         state.entry = null;
         state.isDirty = false;
@@ -3124,8 +3159,8 @@
         switchView("search");
       }
     });
-    $("check-github").onchange=async e=>{await saveSettingPartial({github_updates:e.target.checked});if(e.target.checked)desktopUpdate(false)};
-    $("check-now").onclick=()=>desktopUpdate(true);
+    $("check-github").onchange=async e=>{cancelUpdate();await saveSettingPartial({github_updates:e.target.checked});scheduleUpdate()};
+    $("check-now").onclick=()=>checkUpdate(true);
     document.querySelectorAll("[data-land]").forEach(b=>b.onclick=()=>saveSettingPartial({scene:b.dataset.land}));
     $("scene-toggle").onclick=()=>Worlds.toggle()||saveSettingPartial({scene:state.settings.scene==="nacht"?"abendrot":"nacht"});
     $("btn-quick-theme").addEventListener("click", () => {

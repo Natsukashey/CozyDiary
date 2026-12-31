@@ -6,6 +6,11 @@ Alles bleibt auf deinen eigenen Geräten. Es gibt keinen Server, keine Cloud und
 <!-- Screenshots: Bilder in einen Ordner "docs" legen und hier einbinden, z. B.
 ![PC](docs/pc.png) ![Handy](docs/handy.png) -->
 
+## Neu in v5.1
+- Bei aktivierter Online-Prüfung sucht CozyDiary nach dem Entsperren, bei der Rückkehr aus dem Hintergrund und danach stündlich im Vordergrund nach neuen GitHub-Releases.
+- Während du schreibst, wartet die Update-Empfehlung. Download und Installation erfordern deine Bestätigung. „Morgen erinnern“ und „Diese Version überspringen“ bleiben verfügbar.
+- Android 5.1 verwendet versionCode 23. Die APK über die bisherige Installation installieren.
+
 ## Neu in v5.0
 
 - Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
@@ -38,7 +43,7 @@ Alles bleibt auf deinen eigenen Geräten. Es gibt keinen Server, keine Cloud und
 | Passwort | Argon2id (speicherintensiv, bremst Ausprobieren stark aus) |
 | Schlüssel | zufällig erzeugt und **nie** im Code. Ohne Passwort oder Notfall-Schlüssel kann niemand etwas lesen, auch der Entwickler nicht |
 | Handy ↔ PC | nur im eigenen WLAN, Kopplung per QR-Code, jede Anfrage signiert (HMAC-SHA256), übertragen werden nur verschlüsselte Dateien |
-| Netz | Die App fragt höchstens 1× täglich bei GitHub nach der neuesten Versionsnummer (abschaltbar). Tagebuch-Daten verlassen nie deine Geräte |
+| Netz | Die App fragt beim Öffnen und stündlich im Vordergrund bei GitHub nach der neuesten Versionsnummer (abschaltbar). Tagebuch-Daten verlassen nie deine Geräte |
 
 Hinweis: Ohne Passwort sieht man, **an welchen Tagen** es Einträge gibt und wie groß sie ungefähr sind (Dateinamen und -größen), aber nichts vom Inhalt.
 

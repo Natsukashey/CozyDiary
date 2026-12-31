@@ -112,6 +112,7 @@ public final class GitHubUpdate {
 
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setUseCaches(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true); // github.com -> objects.githubusercontent.com (beides https)

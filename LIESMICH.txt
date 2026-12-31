@@ -1,6 +1,11 @@
 =====================================================
-  CozyDiary v5.0 – LIESMICH
+  CozyDiary v5.1 – LIESMICH
 =====================================================
+
+NEU IN v5.1
+- Bei aktivierter Online-Prüfung sucht CozyDiary nach dem Entsperren, bei der Rückkehr aus dem Hintergrund und danach stündlich im Vordergrund nach neuen GitHub-Releases.
+- Während du schreibst, wartet die Update-Empfehlung. Download und Installation erfordern deine Bestätigung. „Morgen erinnern“ und „Diese Version überspringen“ bleiben verfügbar.
+- Android 5.1 verwendet versionCode 23. Die APK über die bisherige Installation installieren.
 
 NEU IN v5.0
 - Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.

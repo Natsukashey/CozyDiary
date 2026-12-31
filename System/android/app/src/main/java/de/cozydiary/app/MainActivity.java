@@ -58,7 +58,7 @@ import de.cozydiary.core.SyncClient;
 import de.cozydiary.core.Vault;
 
 public class MainActivity extends FragmentActivity {
-    private static final String APP_VERSION = "5.0";
+    private static final String APP_VERSION = "5.1";
     private static final String FOREIGN_MSG = "Auf dem PC liegt ein anderes Tagebuch als auf diesem Handy – deshalb wurde nicht gekoppelt. "
         + "Ist das PC-Tagebuch noch leer, exportiere hier unter „Mehr“ ein Backup und spiele es am PC über „Aus Backup wiederherstellen“ ein; danach koppeln. "
         + "Zwei volle Tagebücher lassen sich (noch) nicht zusammenführen.";
@@ -70,6 +70,7 @@ public class MainActivity extends FragmentActivity {
     private SyncClient sync;
     private SharedPreferences prefs;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService updateExec = Executors.newSingleThreadExecutor();
     private final ExecutorService syncExec = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private long pausedAt = 0;
@@ -193,6 +194,7 @@ public class MainActivity extends FragmentActivity {
         Shared.onBackgroundChange = null;
         vault.lock();
         io.shutdown();
+        updateExec.shutdown();
         syncExec.shutdown();
         super.onDestroy();
     }
@@ -224,9 +226,9 @@ public class MainActivity extends FragmentActivity {
     private class Bridge {
         @JavascriptInterface
         public void call(String id, String method, String argsJson) {
-            boolean net = "sync".equals(method) || "check_update".equals(method) || "install_update".equals(method)
-                || method.startsWith("adopt_") || "install_update_github".equals(method);
-            ExecutorService ex = net ? syncExec : io;
+            boolean update = "check_update".equals(method) || "install_update_github".equals(method);
+            boolean net = "sync".equals(method) || "install_update".equals(method) || method.startsWith("adopt_");
+            ExecutorService ex = update ? updateExec : net ? syncExec : io;
             ex.execute(() -> {
                 Object res;
                 try {
@@ -443,6 +445,7 @@ public class MainActivity extends FragmentActivity {
                 m.put("current", APP_VERSION);
                 m.put("available", false);
                 long best = currentVersionCode();
+                Map<String, Object> gh = githubInfo();
                 if (sync.isPaired()) {
                     try {
                         Map<String, Object> info = sync.appInfo();
@@ -458,7 +461,6 @@ public class MainActivity extends FragmentActivity {
                         // PC gerade nicht erreichbar
                     }
                 }
-                Map<String, Object> gh = githubInfo(Json.bool(a, "manual"));
                 if (gh != null && Json.lng(gh, "version_code", 0) > best) {
                     m.put("available", true);
                     m.put("source", "github");
@@ -466,11 +468,11 @@ public class MainActivity extends FragmentActivity {
                     m.put("size", Json.lng(gh, "size", 0));
                     m.put("notes", Json.str(gh, "notes"));
                 }
-                if (ghError != null && Json.bool(a, "manual")) m.put("online_error", ghError);
+                if (ghError != null) m.put("online_error", ghError);
                 return m;
             }
             case "install_update_github": {
-                Map<String, Object> gh = githubInfo(false);
+                Map<String, Object> gh = prefs.getBoolean("online_updates", true) ? offeredRelease : null;
                 if (gh == null || Json.lng(gh, "version_code", 0) <= currentVersionCode()) return err("Kein neueres Update gefunden.");
                 File dir = new File(getCacheDir(), "updates");
                 dir.mkdirs();
@@ -677,28 +679,16 @@ public class MainActivity extends FragmentActivity {
     // ---------- App-Updates über GitHub ----------
     private volatile String ghError;
 
-    /** Neuestes GitHub-Release (zwischengespeichert, höchstens alle 20 Stunden neu – außer manuell). */
-    private Map<String, Object> githubInfo(boolean manual) {
+    // Keep only the verified offer for the subsequent download. Every check goes online.
+    private Map<String, Object> offeredRelease;
+    private Map<String, Object> githubInfo() {
         ghError = null;
         if (!prefs.getBoolean("online_updates", true)) return null;
-        long now = System.currentTimeMillis();
-        String cached = prefs.getString("gh_cache", "");
-        long checked = prefs.getLong("gh_checked", 0);
-        if (!manual && !cached.isEmpty() && now - checked < 20L * 3600 * 1000) {
-            try {
-                return Json.obj(cached);
-            } catch (Exception ignored) {
-                // neu abfragen
-            }
-        }
-        if (!manual && now - checked < 20L * 3600 * 1000) return null; // letzter Versuch ohne Ergebnis: nicht dauernd fragen
         try {
-            Map<String, Object> gh = GitHubUpdate.latest();
-            prefs.edit().putString("gh_cache", gh == null ? "" : Json.stringify(gh)).putLong("gh_checked", now).apply();
-            return gh;
+            offeredRelease = GitHubUpdate.latest();
+            return offeredRelease;
         } catch (Exception e) {
             ghError = e.getMessage() == null ? "Keine Verbindung." : e.getMessage();
-            prefs.edit().putLong("gh_checked", now).apply();
             return null;
         }
     }

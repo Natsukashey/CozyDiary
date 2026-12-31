@@ -4,7 +4,7 @@ setlocal
 set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 cd /d "%ROOT_DIR%"
-title CozyDiary v5.0
+title CozyDiary v5.1
 
 set "APP_DIR=%ROOT_DIR%\System\app"
 if not exist "%APP_DIR%\cozy_diary.py" goto :missing_files

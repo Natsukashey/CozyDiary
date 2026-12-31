@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-CozyDiary v5.0 – Süßes, übersichtliches & sicher verschlüsseltes Desktop-Tagebuch
+CozyDiary v5.1 – Süßes, übersichtliches & sicher verschlüsseltes Desktop-Tagebuch
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from datetime import datetime, date
 from urllib.parse import urlsplit, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-APP_VERSION = "v5.0"
+APP_VERSION = "v5.1"
 APP_TITLE = f"CozyDiary {APP_VERSION}"
 IS_WINDOWS = sys.platform.startswith("win")
 
@@ -1056,10 +1056,6 @@ class DiaryApi:
         if not self._vault.is_unlocked():
             return {"ok":False}
         import urllib.request
-        now = time.time()
-        cached = getattr(self, "_last_release", None)
-        if not manual and cached and now-cached[0]<72000:
-            return cached[1]
         try:
             url = "https://api.github.com/repos/Natsukashey/CozyDiary/releases/latest"
             req = urllib.request.Request(url,headers={"User-Agent":"CozyDiary/"+APP_VERSION})
@@ -1074,7 +1070,6 @@ class DiaryApi:
             if newer and not {f"CozyDiary_{tag}_Windows.zip","SHA256SUMS.txt"}.issubset(assets):
                 return {"ok":False,"error":"Das Windows-Paket ist noch unvollständig."}
             result={"ok":True,"version_name":tag,"available":newer,"notes":str(release.get("body") or "")[:360]}
-            self._last_release=(now,result)
             return result
         except Exception:
             return {"ok":False,"error":"GitHub konnte nicht geprüft werden."}

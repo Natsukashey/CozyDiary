@@ -1,5 +1,12 @@
 # CozyDiary – Update-Protokoll
 
+## v5.1 · Windows und Android · 31.12.2026
+- Bei aktivierter Online-Prüfung sucht CozyDiary nach dem Entsperren, bei der Rückkehr aus dem Hintergrund und danach stündlich im Vordergrund nach neuen GitHub-Releases.
+- Während du schreibst, wartet die Update-Empfehlung. Download und Installation erfordern deine Bestätigung. „Morgen erinnern“ und „Diese Version überspringen“ bleiben verfügbar.
+- Android 5.1 verwendet versionCode 23. Die APK über die bisherige Installation installieren.
+
+---
+
 ## v5.0 · Windows und Android · 31.12.2026
 - Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
 - Regen, Waldwind und Kaminfeuer sind optional und bleiben auf dem jeweiligen Gerät.

@@ -203,6 +203,7 @@ def main():
         sums = os.path.join(out, "SHA256SUMS.txt")
         with open(sums, "w", encoding="utf-8") as f:
             for p in files:
+                if p in (src_zip,notes): continue
                 f.write(f"{_sha256(p)}  {os.path.basename(p)}\n")
     else:
         share = os.path.join(out, "Text_zum_Teilen.txt")
@@ -232,7 +233,7 @@ def main():
     if a.target == "github":
         print("\n  GitHub: github.com/Natsukashey/CozyDiary -> Releases -> „Draft a new release“")
         print(f"  Tag: {ver}  ·  Titel: CozyDiary {ver}  ·  Text aus RELEASE_NOTES.md einfügen")
-        print("  ALLE Dateien aus diesem Ordner (außer RELEASE_NOTES.md) als Anhänge hochladen –")
+        print("  Nur Windows-ZIP und Android-APK als Programme hochladen, dazu")
         print("  auch CozyDiary_Android_version.json und SHA256SUMS.txt, sonst finden die Handys")
         print("  das Update nicht. Dann „Set as the latest release“ und veröffentlichen.")
     else:

@@ -7,10 +7,10 @@ set "SYS_DIR=%ROOT_DIR%\System"
 set "APP_DIR=%SYS_DIR%\app"
 set "REL="
 cd /d "%ROOT_DIR%"
-title CozyDiary v5.0 - EXE bauen
+title CozyDiary v5.1 - EXE bauen
 
 echo =====================================================
-echo   CozyDiary v5.0 - EXE bauen
+echo   CozyDiary v5.1 - EXE bauen
 echo =====================================================
 echo.
 

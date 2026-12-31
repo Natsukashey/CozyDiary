@@ -2,6 +2,11 @@
   CozyDiary – LIESMICH
 =====================================================
 
+NEU IN v5.1
+- Bei aktivierter Online-Prüfung sucht CozyDiary nach dem Entsperren, bei der Rückkehr aus dem Hintergrund und danach stündlich im Vordergrund nach neuen GitHub-Releases.
+- Während du schreibst, wartet die Update-Empfehlung. Download und Installation erfordern deine Bestätigung. „Morgen erinnern“ und „Diese Version überspringen“ bleiben verfügbar.
+- Android 5.1 verwendet versionCode 23. Die APK über die bisherige Installation installieren.
+
 NEU IN v5.0
 - Acht neue Welten mit heller und dunkler Palette, Lichtautomatik (07–19 Uhr hell), Animationen, Intensität und Papierfarbe.
 - Regen, Waldwind und Kaminfeuer sind optional und bleiben auf dem jeweiligen Gerät.
@@ -56,7 +61,7 @@ UPDATE AUF EINE NEUE VERSION
   ersetzen“ wählen. data\, backups\ und exports\ bleiben dabei erhalten.
   Liegt eine neue CozyDiary.apk im Ordner, bietet die gekoppelte Handy-App
   das Update unter „Mehr“ selbst an.
-  Handy ohne PC: Die App sieht etwa 1× täglich online nach (GitHub) und
+  Handy ohne PC: Die App sieht beim Öffnen und stündlich im Vordergrund online nach (GitHub) und
   zeigt unter „Mehr“ einen Knopf „Jetzt aktualisieren“. Abschaltbar unter
   „Mehr → App-Updates“. Dabei werden keine Tagebuch-Daten gesendet.
 
